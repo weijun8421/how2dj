@@ -1,0 +1,81 @@
+# HOW 2 DJ — 宣传文案 / Promo Copy
+
+图片在 [`docs/promo/`](promo/)，尺寸 1080×1350。
+Images are in [`docs/promo/`](promo/), sized 1080×1350.
+
+## 图片顺序 / Image order
+
+| # | 中文 | English | 文件 / File |
+|---|---|---|---|
+| 01 | 封面介绍 | Cover | [`01-cover.png`](promo/01-cover.png) |
+| 02 | 前后曲 | Previous / next | [`02-front-back.png`](promo/02-front-back.png) |
+| 03 | 按习惯推荐 | Recommendations | [`03-recommend.png`](promo/03-recommend.png) |
+| 04 | 查歌 | Search | [`04-search.png`](promo/04-search.png) |
+| 05 | 双主题与企鹅 | Themes & penguin | [`05-theme-penguin.png`](promo/05-theme-penguin.png) |
+| 06 | 使用方法 | How to use | [`06-how-to.png`](promo/06-how-to.png) |
+| 00 | 总览 | Overview | [`00-overview.png`](promo/00-overview.png) |
+
+## 中文
+
+**标题**
+
+打歌时，下一首接什么？先看一眼。
+
+**正文（短）**
+
+做了个 Serato 接歌小助手 HOW 2 DJ。
+悬浮小窗实时跟着当前播放的歌，自动显示上一首 / 下一首、常接歌曲、下一首建议，还能查歌。
+Lite / Pro 通用；双击左上角还能收起成一只桌面企鹅。
+不用插件，打开就能用。
+
+**正文（更短，适合朋友圈）**
+
+打歌时，下一首接什么？
+HOW 2 DJ 挂在桌面上，前后曲、常接、下一首都给你摆好。
+Serato DJ Lite / Pro 通用，双击还能变成一只企鹅。
+
+**标签**
+
+#Serato #DJ #接歌 #打歌 #桌宠 #HOW2DJ
+
+**反馈**
+
+weijun8421
+
+## English
+
+**Title**
+
+Next track? Take a quick look.
+
+**Body (short)**
+
+I built HOW 2 DJ, a tiny floating companion for Serato DJ.
+It follows the track that's playing and puts the previous/next tracks, frequent transitions, next-track suggestions and search right on your desktop.
+Works with Serato DJ Lite and Pro. Double-click the title to turn it into a desktop penguin.
+No plugin, no library import — just open and play.
+
+**Body (shorter for social)**
+
+Next track? Take a quick look.
+HOW 2 DJ sits on your desktop and lines up the previous/next tracks, frequent transitions and next-track suggestions.
+Works with Serato DJ Lite / Pro. Double-click to turn it into a penguin.
+
+**Tags**
+
+#Serato #DJ #DJSoftware #DesktopPet #HOW2DJ
+
+**Feedback**
+
+weijun8421
+
+## 每张图的一句话 / One-liner per image
+
+| # | 中文 | English |
+|---|---|---|
+| 01 | 下一首接什么？先看一眼。 | Next track? Take a quick look. |
+| 02 | 上一首、下一首，一眼看到。 | Previous and next, at a glance. |
+| 03 | 按习惯推荐，下一首不用想。 | Recommendations that follow your habits. |
+| 04 | 想找的歌，一搜就到。 | Find the track you want in one search. |
+| 05 | 暗色 / 奶油纸，双击变企鹅。 | Dark or cream, and one double-click turns it into a penguin. |
+| 06 | 三步，开始接歌。 | Three steps and you're mixing. |

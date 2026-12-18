@@ -1,0 +1,1172 @@
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.Drawing.Imaging;
+using System.Globalization;
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Text.RegularExpressions;
+using System.Web.Script.Serialization;
+
+namespace SeratoBuddy
+{
+    public class Track
+    {
+        public long Id;
+        public string Name = "";
+        public string Artist = "";
+        public string Album = "";
+        public string Key = "";
+        public string Camelot = "";
+        public double Bpm;
+        public long LengthMs;
+        public int PlayCount;
+        public long TimeAdded;
+        public string PortableId = "";
+        public string Genre = "";
+        public string FilePath = "";
+        public string Style = "";
+    }
+
+    public class Rec
+    {
+        public Track Track;
+        public string Sub = "";
+        public string Right = "";
+        public double Score;
+        public double KeyScore;
+        public double BpmScore;
+        public int HistoryCount;
+    }
+
+    public class Occurrence
+    {
+        public long SessionId;
+        public long TrackId;
+        public long PrevId;
+        public long NextId;
+        public long TimeUnix;
+    }
+
+    public class Snapshot
+    {
+        public bool HasData;
+        public string Error = "";
+        public bool Playing;
+        public Track Current;
+        public long CurrentEntry;
+        public long CurrentAsset;
+        public int PlayingDecks;
+        public HashSet<long> SessionPlayed = new HashSet<long>();
+    }
+
+    public static class Sqlite
+    {
+        [DllImport("winsqlite3.dll", CallingConvention = CallingConvention.Cdecl)]
+        private static extern int sqlite3_open_v2(byte[] filename, out IntPtr db, int flags, IntPtr vfs);
+        [DllImport("winsqlite3.dll", CallingConvention = CallingConvention.Cdecl)]
+        private static extern int sqlite3_prepare_v2(IntPtr db, byte[] sql, int nByte, out IntPtr stmt, IntPtr tail);
+        [DllImport("winsqlite3.dll", CallingConvention = CallingConvention.Cdecl)]
+        private static extern int sqlite3_step(IntPtr stmt);
+        [DllImport("winsqlite3.dll", CallingConvention = CallingConvention.Cdecl)]
+        private static extern IntPtr sqlite3_column_text(IntPtr stmt, int col);
+        [DllImport("winsqlite3.dll", CallingConvention = CallingConvention.Cdecl)]
+        private static extern int sqlite3_column_bytes(IntPtr stmt, int col);
+        [DllImport("winsqlite3.dll", CallingConvention = CallingConvention.Cdecl)]
+        private static extern int sqlite3_column_count(IntPtr stmt);
+        [DllImport("winsqlite3.dll", CallingConvention = CallingConvention.Cdecl)]
+        private static extern int sqlite3_finalize(IntPtr stmt);
+        [DllImport("winsqlite3.dll", CallingConvention = CallingConvention.Cdecl)]
+        private static extern int sqlite3_close(IntPtr db);
+
+        private const int SQLITE_OK = 0;
+        private const int SQLITE_ROW = 100;
+
+        public static List<string[]> Query(string path, string sql)
+        {
+            List<string[]> rows = new List<string[]>();
+            IntPtr db;
+            int rc = sqlite3_open_v2(Encoding.UTF8.GetBytes(path + "\0"), out db, 1, IntPtr.Zero);
+            if (rc != SQLITE_OK) throw new Exception("无法打开 Serato 数据库 (" + rc + ")");
+            try
+            {
+                IntPtr st;
+                rc = sqlite3_prepare_v2(db, Encoding.UTF8.GetBytes(sql + "\0"), -1, out st, IntPtr.Zero);
+                if (rc != SQLITE_OK) throw new Exception("查询失败 (" + rc + ")");
+                try
+                {
+                    int cols = sqlite3_column_count(st);
+                    while (sqlite3_step(st) == SQLITE_ROW)
+                    {
+                        string[] row = new string[cols];
+                        for (int i = 0; i < cols; i++)
+                        {
+                            IntPtr p = sqlite3_column_text(st, i);
+                            if (p == IntPtr.Zero) { row[i] = null; continue; }
+                            int len = sqlite3_column_bytes(st, i);
+                            byte[] buf = new byte[len];
+                            Marshal.Copy(p, buf, 0, len);
+                            row[i] = Encoding.UTF8.GetString(buf);
+                        }
+                        rows.Add(row);
+                    }
+                }
+                finally { sqlite3_finalize(st); }
+            }
+            finally { sqlite3_close(db); }
+            return rows;
+        }
+    }
+
+    public static class Harmony
+    {
+        private static readonly Dictionary<string, string> Map = BuildMap();
+
+        private static Dictionary<string, string> BuildMap()
+        {
+            Dictionary<string, string> m = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            string[] keys = { "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B" };
+            string[] major = { "8B", "3B", "10B", "5B", "12B", "7B", "2B", "9B", "4B", "11B", "6B", "1B" };
+            string[] minor = { "5A", "12A", "7A", "2A", "9A", "4A", "11A", "6A", "1A", "8A", "3A", "10A" };
+            for (int i = 0; i < keys.Length; i++)
+            {
+                m["M:" + keys[i]] = major[i];
+                m["m:" + keys[i]] = minor[i];
+            }
+            return m;
+        }
+
+        public static string ToCamelot(string key)
+        {
+            if (string.IsNullOrEmpty(key)) return "";
+            string k = key.Trim();
+            if (Regex.IsMatch(k, @"^\d{1,2}[ABab]$")) return k.ToUpperInvariant();
+            bool minor = false;
+            if (k.EndsWith("m", StringComparison.OrdinalIgnoreCase)) { minor = true; k = k.Substring(0, k.Length - 1); }
+            if (k.Length == 0) return "";
+            k = k.Replace("Db", "C#").Replace("Eb", "D#").Replace("Gb", "F#").Replace("Ab", "G#").Replace("Bb", "A#");
+            k = k.Replace("Cb", "B").Replace("Fb", "E").Replace("E#", "F").Replace("B#", "C");
+            k = k.Replace("♯", "#").Replace("♭", "b");
+            k = char.ToUpperInvariant(k[0]) + k.Substring(1).ToLowerInvariant();
+            string cam;
+            if (Map.TryGetValue((minor ? "m:" : "M:") + k, out cam)) return cam;
+            return "";
+        }
+
+        public static bool TryParse(string cam, out int num, out char letter)
+        {
+            num = 0; letter = 'A';
+            if (string.IsNullOrEmpty(cam)) return false;
+            cam = cam.Trim().ToUpperInvariant();
+            if (cam.Length < 2) return false;
+            letter = cam[cam.Length - 1];
+            if (letter != 'A' && letter != 'B') return false;
+            if (!int.TryParse(cam.Substring(0, cam.Length - 1), out num)) return false;
+            return num >= 1 && num <= 12;
+        }
+
+        /// <summary>0..1 harmonic compatibility; 0 when unknown.</summary>
+        public static double KeyScore(string a, string b)
+        {
+            int na, nb; char la, lb;
+            if (!TryParse(a, out na, out la) || !TryParse(b, out nb, out lb)) return 0;
+            if (na == nb && la == lb) return 1.0;
+            if (na == nb) return 0.9;
+            int d = Math.Abs(na - nb);
+            if (d > 6) d = 12 - d;
+            if (la == lb)
+            {
+                if (d == 1) return 0.8;
+                if (d == 2) return 0.6;
+                if (d == 3) return 0.4;
+            }
+            return 0.15;
+        }
+
+        /// <summary>0..1 tempo compatibility, including half/double time.</summary>
+        public static double BpmScore(double a, double b)
+        {
+            if (a <= 0 || b <= 0) return 0;
+            double r1 = Math.Abs(b - a) / a;
+            double r2 = Math.Abs(b - 2 * a) / (2 * a);
+            double r3 = Math.Abs(b - a / 2) / (a / 2);
+            double r = Math.Min(r1, Math.Min(r2, r3));
+            if (r <= 0.012) return 1.0;
+            if (r <= 0.025) return 0.92;
+            if (r <= 0.045) return 0.78;
+            if (r <= 0.07) return 0.58;
+            if (r <= 0.10) return 0.38;
+            return Math.Max(0.05, 1 - r * 3);
+        }
+    }
+
+    public class BuddyData
+    {
+        public string DbPath;
+        public string StatePath;
+        public List<Track> Library = new List<Track>();
+        public Dictionary<long, Track> ById = new Dictionary<long, Track>();
+        public Dictionary<string, int> HistoryTrans = new Dictionary<string, int>();
+        public Dictionary<string, List<double>> Mix = new Dictionary<string, List<double>>();
+        public Dictionary<string, long> Obs = new Dictionary<string, long>();
+        public Dictionary<string, long> LastTarget = new Dictionary<string, long>();
+        public Dictionary<string, double> LastSec = new Dictionary<string, double>();
+        public Dictionary<long, long> EntryAsset = new Dictionary<long, long>();
+        public bool TopMost = true;
+        public bool LightTheme = false;
+        public string DefaultDbPath = "";
+        public int PosX = -1;
+        public int PosY = -1;
+        public int WinW = 0;
+        public int WinH = 0;
+        public int DataVersion = 0;
+        public Dictionary<string, string> StyleOverride = new Dictionary<string, string>();
+        private Dictionary<long, string> _locationRoots = new Dictionary<long, string>();
+        public List<Occurrence> Occurrences = new List<Occurrence>();
+        public Dictionary<long, List<Occurrence>> OccByTrack = new Dictionary<long, List<Occurrence>>();
+
+        private HashSet<long> _prevPlaying = new HashSet<long>();
+        private long _prevPrimaryEntry;
+        private long _prevPrimaryAsset;
+        private long _lastLibLoad;
+        private int _libTick;
+        private long _dbStamp;
+        public string DefaultStatePath = "";
+
+        private static bool CanWriteDir(string dir)
+        {
+            try
+            {
+                Directory.CreateDirectory(dir);
+                string probe = Path.Combine(dir, "w.tmp");
+                File.WriteAllText(probe, "x");
+                File.Delete(probe);
+                return true;
+            }
+            catch { return false; }
+        }
+
+        // fixed bootstrap directory that also holds location.txt (pointer to a custom data directory)
+        public static string DefaultDataDir()
+        {
+            string local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            string dir = Path.Combine(local, "SeratoBuddy");
+            if (CanWriteDir(dir)) return dir;
+            try
+            {
+                string exe = System.Reflection.Assembly.GetExecutingAssembly().Location;
+                string fallback = Path.Combine(Path.GetDirectoryName(exe), "SeratoBuddyData");
+                if (CanWriteDir(fallback)) return fallback;
+            }
+            catch { }
+            return dir;
+        }
+
+        public static string ResolveDataDir()
+        {
+            string def = DefaultDataDir();
+            try
+            {
+                string ptr = Path.Combine(def, "location.txt");
+                if (File.Exists(ptr))
+                {
+                    string custom = File.ReadAllText(ptr).Trim();
+                    if (custom.Length > 0 && CanWriteDir(custom)) return custom;
+                }
+            }
+            catch { }
+            return def;
+        }
+
+        private long ComputeDbStamp()
+        {
+            try
+            {
+                FileInfo fi = new FileInfo(DbPath);
+                if (!fi.Exists) return -1;
+                return fi.Length * 31L + fi.LastWriteTimeUtc.Ticks;
+            }
+            catch { return -1; }
+        }
+
+        public BuddyData()
+        {
+            string local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            DbPath = Path.Combine(local, "Serato", "Library", "master.sqlite");
+            DefaultDbPath = DbPath;
+            DefaultStatePath = Path.Combine(DefaultDataDir(), "state.json");
+            StatePath = Path.Combine(ResolveDataDir(), "state.json");
+        }
+
+        public void Load()
+        {
+            LoadState();
+            LoadLibrary();
+            LoadHistoryTransitions();
+            LoadOccurrences();
+            _dbStamp = ComputeDbStamp();
+        }
+
+        public void SetDbPath(string path)
+        {
+            if (string.IsNullOrEmpty(path)) path = DefaultDbPath;
+            DbPath = path;
+            LoadLibrary();
+            LoadHistoryTransitions();
+            LoadOccurrences();
+            _dbStamp = ComputeDbStamp();
+            DataVersion++;
+            SaveState();
+        }
+
+        // Move the local history/settings file (state.json) to another folder.
+        // A pointer file in the bootstrap folder remembers the custom location.
+        public void SetDataDir(string dir)
+        {
+            try
+            {
+                string def = DefaultDataDir();
+                if (string.IsNullOrEmpty(dir)) dir = def;
+                dir = Path.GetFullPath(dir);
+                Directory.CreateDirectory(dir);
+                string target = Path.Combine(dir, "state.json");
+                string current = Path.GetFullPath(StatePath);
+                SaveState();
+                if (!string.Equals(current, target, StringComparison.OrdinalIgnoreCase) && File.Exists(current))
+                    File.Copy(current, target, true);
+                string ptr = Path.Combine(def, "location.txt");
+                if (string.Equals(dir, Path.GetFullPath(def), StringComparison.OrdinalIgnoreCase))
+                {
+                    if (File.Exists(ptr)) File.Delete(ptr);
+                }
+                else
+                {
+                    Directory.CreateDirectory(def);
+                    File.WriteAllText(ptr, dir, Encoding.UTF8);
+                }
+                StatePath = target;
+                if (File.Exists(target)) LoadState();
+                SaveState();
+            }
+            catch { }
+        }
+
+        public void LoadLibrary()
+        {
+            List<Track> list = new List<Track>();
+            Dictionary<long, Track> byId = new Dictionary<long, Track>();
+            LoadLocationRoots();
+            try
+            {
+                List<string[]> rows = Sqlite.Query(DbPath,
+                    "select cast(id as text), coalesce(name,''), coalesce(artist,''), coalesce(album,''), coalesce(key,''), " +
+                    "cast(coalesce(bpm,0) as text), cast(coalesce(length_ms,0) as text), cast(coalesce(dj_play_count,0) as text), " +
+                    "cast(coalesce(time_added,0) as text), coalesce(portable_id,''), coalesce(genre,''), cast(coalesce(location_id,0) as text) " +
+                    "from asset where type='audio' and coalesce(is_missing,0)=0");
+                foreach (string[] r in rows)
+                {
+                    Track t = new Track();
+                    t.Id = ParseLong(r[0]);
+                    t.Name = r[1] ?? "";
+                    t.Artist = r[2] ?? "";
+                    t.Album = r[3] ?? "";
+                    t.Key = r[4] ?? "";
+                    t.Bpm = ParseDouble(r[5]);
+                    t.LengthMs = ParseLong(r[6]);
+                    t.PlayCount = (int)ParseLong(r[7]);
+                    t.TimeAdded = ParseLong(r[8]);
+                    t.PortableId = r[9] ?? "";
+                    t.Genre = r[10] ?? "";
+                    long locId = ParseLong(r[11]);
+                    t.Camelot = Harmony.ToCamelot(t.Key);
+                    string root;
+                    if (t.PortableId.Length > 0 && _locationRoots.TryGetValue(locId, out root))
+                    {
+                        string rel = t.PortableId.Replace('/', '\\');
+                        if (rel.StartsWith("\\")) rel = rel.Substring(1);
+                        t.FilePath = root + rel;
+                    }
+                    t.Style = Styles.Classify(t, StyleOverride);
+                    if (t.Name.Length == 0 && t.PortableId.Length == 0) continue;
+                    if (t.Name.Length == 0) t.Name = Path.GetFileNameWithoutExtension(t.PortableId);
+                    list.Add(t);
+                    byId[t.Id] = t;
+                }
+            }
+            catch { }
+            Library = list;
+            ById = byId;
+            DataVersion++;
+        }
+
+        private void LoadLocationRoots()
+        {
+            Dictionary<long, string> roots = new Dictionary<long, string>();
+            try
+            {
+                List<string[]> rows = Sqlite.Query(DbPath, "select cast(location_id as text), coalesce(database_uri,'') from connection");
+                foreach (string[] r in rows)
+                {
+                    long lid = ParseLong(r[0]);
+                    string uri = r[1] ?? "";
+                    if (uri.Length >= 3 && uri[1] == ':')
+                    {
+                        roots[lid] = uri.Substring(0, 2) + "\\";
+                    }
+                }
+            }
+            catch { }
+            _locationRoots = roots;
+        }
+
+        public void LoadHistoryTransitions()
+        {
+            Dictionary<string, int> trans = new Dictionary<string, int>();
+            try
+            {
+                List<string[]> rows = Sqlite.Query(DbPath,
+                    "select cast(session_id as text), cast(coalesce(asset_id,0) as text), cast(coalesce(end_time,0) as text) " +
+                    "from history_entry where played=1 and end_time>0 order by session_id asc, end_time asc, id asc");
+                Dictionary<long, long> last = new Dictionary<long, long>();
+                foreach (string[] r in rows)
+                {
+                    long sid = ParseLong(r[0]);
+                    long aid = ParseLong(r[1]);
+                    if (aid <= 0) continue;
+                    long prev;
+                    if (last.TryGetValue(sid, out prev) && prev > 0 && prev != aid)
+                    {
+                        string key = prev + ">" + aid;
+                        int c;
+                        trans.TryGetValue(key, out c);
+                        trans[key] = c + 1;
+                    }
+                    last[sid] = aid;
+                }
+            }
+            catch { }
+            HistoryTrans = trans;
+            DataVersion++;
+        }
+
+        public List<Occurrence> GetOccurrences(long trackId)
+        {
+            List<Occurrence> list;
+            if (OccByTrack.TryGetValue(trackId, out list)) return list;
+            return new List<Occurrence>();
+        }
+
+        public void LoadOccurrences()
+        {
+            List<Occurrence> all = new List<Occurrence>();
+            Dictionary<long, List<Occurrence>> by = new Dictionary<long, List<Occurrence>>();
+            try
+            {
+                List<string[]> rows = Sqlite.Query(DbPath,
+                    "select cast(session_id as text), cast(coalesce(asset_id,0) as text), " +
+                    "cast(coalesce(end_time,0) as text), cast(coalesce(start_time,0) as text) " +
+                    "from history_entry where played=1 and coalesce(asset_id,0)>0 " +
+                    "order by session_id asc, " +
+                    "case when coalesce(end_time,0)>0 then 0 else 1 end asc, " +
+                    "case when coalesce(end_time,0)>0 then end_time else start_time end asc, id asc");
+                long curSid = long.MinValue;
+                List<long[]> seq = new List<long[]>();
+                foreach (string[] r in rows)
+                {
+                    long sid = ParseLong(r[0]);
+                    if (sid != curSid)
+                    {
+                        FlushOccurrences(curSid, seq, all, by);
+                        curSid = sid;
+                        seq = new List<long[]>();
+                    }
+                    long[] item = new long[3];
+                    item[0] = ParseLong(r[1]);
+                    item[1] = ParseLong(r[2]);
+                    item[2] = ParseLong(r[3]);
+                    seq.Add(item);
+                }
+                FlushOccurrences(curSid, seq, all, by);
+            }
+            catch { }
+            all.Sort(delegate(Occurrence a, Occurrence b) { return a.TimeUnix.CompareTo(b.TimeUnix); });
+            Occurrences = all;
+            OccByTrack = by;
+            DataVersion++;
+        }
+
+        private void FlushOccurrences(long sid, List<long[]> seq, List<Occurrence> all, Dictionary<long, List<Occurrence>> by)
+        {
+            if (seq == null || seq.Count == 0) return;
+            for (int i = 0; i < seq.Count; i++)
+            {
+                long id = seq[i][0];
+                long prev = i > 0 ? seq[i - 1][0] : 0;
+                long next = i < seq.Count - 1 ? seq[i + 1][0] : 0;
+                if (prev == 0 && next == 0) continue;
+                Occurrence o = new Occurrence();
+                o.SessionId = sid;
+                o.TrackId = id;
+                o.PrevId = prev;
+                o.NextId = next;
+                o.TimeUnix = seq[i][1] > 0 ? seq[i][1] : seq[i][2];
+                all.Add(o);
+                List<Occurrence> list;
+                if (!by.TryGetValue(id, out list)) { list = new List<Occurrence>(); by[id] = list; }
+                list.Add(o);
+            }
+        }
+
+        public List<Track> Search(string q, int max)
+        {
+            List<Track> res = new List<Track>();
+            if (string.IsNullOrEmpty(q)) return res;
+            string s = q.Trim().ToLowerInvariant();
+            if (s.Length == 0) return res;
+            foreach (Track t in Library)
+            {
+                string n = (t.Name ?? "").ToLowerInvariant();
+                string a = (t.Artist ?? "").ToLowerInvariant();
+                string al = (t.Album ?? "").ToLowerInvariant();
+                if (n.Contains(s) || a.Contains(s) || al.Contains(s))
+                {
+                    res.Add(t);
+                    if (res.Count >= max) break;
+                }
+            }
+            return res;
+        }
+
+        public void LoadState()
+        {
+            try
+            {
+                if (!File.Exists(StatePath)) return;
+                JavaScriptSerializer ser = new JavaScriptSerializer();
+                Dictionary<string, object> d = ser.Deserialize<Dictionary<string, object>>(File.ReadAllText(StatePath, Encoding.UTF8));
+                if (d == null) return;
+                object v;
+                if (d.TryGetValue("mix", out v) && v is Dictionary<string, object>)
+                {
+                    foreach (KeyValuePair<string, object> kv in (Dictionary<string, object>)v)
+                    {
+                        object[] arr = kv.Value as object[];
+                        if (arr == null) continue;
+                        List<double> list = new List<double>();
+                        foreach (object o in arr) { try { list.Add(Convert.ToDouble(o, CultureInfo.InvariantCulture)); } catch { } }
+                        Mix[kv.Key] = list;
+                    }
+                }
+                if (d.TryGetValue("lastTarget", out v) && v is Dictionary<string, object>)
+                    foreach (KeyValuePair<string, object> kv in (Dictionary<string, object>)v) LastTarget[kv.Key] = Convert.ToInt64(kv.Value, CultureInfo.InvariantCulture);
+                if (d.TryGetValue("lastSec", out v) && v is Dictionary<string, object>)
+                    foreach (KeyValuePair<string, object> kv in (Dictionary<string, object>)v) LastSec[kv.Key] = Convert.ToDouble(kv.Value, CultureInfo.InvariantCulture);
+                if (d.TryGetValue("topMost", out v) && v is bool) TopMost = (bool)v;
+                if (d.TryGetValue("light", out v) && v is bool) LightTheme = (bool)v;
+                if (d.TryGetValue("dbPath", out v) && v != null && v.ToString().Trim().Length > 0) DbPath = v.ToString();
+                if (d.TryGetValue("posX", out v)) PosX = (int)Convert.ToInt64(v, CultureInfo.InvariantCulture);
+                if (d.TryGetValue("posY", out v)) PosY = (int)Convert.ToInt64(v, CultureInfo.InvariantCulture);
+                if (d.TryGetValue("winW", out v)) WinW = (int)Convert.ToInt64(v, CultureInfo.InvariantCulture);
+                if (d.TryGetValue("winH", out v)) WinH = (int)Convert.ToInt64(v, CultureInfo.InvariantCulture);
+                if (d.TryGetValue("styles", out v) && v is Dictionary<string, object>)
+                    foreach (KeyValuePair<string, object> kv in (Dictionary<string, object>)v)
+                        if (kv.Value != null) StyleOverride[kv.Key] = kv.Value.ToString();
+            }
+            catch { }
+        }
+
+        public void SaveState()
+        {
+            try
+            {
+                Dictionary<string, object> d = new Dictionary<string, object>();
+                d["mix"] = Mix;
+                d["lastTarget"] = LastTarget;
+                d["lastSec"] = LastSec;
+                d["topMost"] = TopMost;
+                d["light"] = LightTheme;
+                d["dbPath"] = DbPath;
+                d["posX"] = PosX;
+                d["posY"] = PosY;
+                d["winW"] = WinW;
+                d["winH"] = WinH;
+                d["styles"] = StyleOverride;
+                JavaScriptSerializer ser = new JavaScriptSerializer();
+                File.WriteAllText(StatePath, ser.Serialize(d), Encoding.UTF8);
+            }
+            catch { }
+        }
+
+        private void AddMix(long fromAsset, long toAsset, double sec)
+        {
+            if (fromAsset <= 0 || toAsset <= 0 || fromAsset == toAsset) return;
+            string key = fromAsset + ">" + toAsset;
+            List<double> list;
+            if (!Mix.TryGetValue(key, out list)) { list = new List<double>(); Mix[key] = list; }
+            list.Add(Math.Round(sec, 1));
+            if (list.Count > 20) list.RemoveAt(0);
+            LastTarget[fromAsset.ToString(CultureInfo.InvariantCulture)] = toAsset;
+            LastSec[fromAsset.ToString(CultureInfo.InvariantCulture)] = Math.Round(sec, 1);
+            DataVersion++;
+            SaveState();
+        }
+
+        public Snapshot Poll()
+        {
+            Snapshot s = new Snapshot();
+            s.HasData = true;
+            try
+            {
+                _libTick++;
+                if (_libTick >= 30)
+                {
+                    _libTick = 0;
+                    long stamp = ComputeDbStamp();
+                    if (stamp != _dbStamp)
+                    {
+                        _dbStamp = stamp;
+                        LoadLibrary();
+                        LoadHistoryTransitions();
+                        LoadOccurrences();
+                    }
+                }
+                List<string[]> sess = Sqlite.Query(DbPath, "select cast(id as text) from history_session order by start_time desc limit 1");
+                if (sess.Count == 0) { _prevPlaying.Clear(); _prevPrimaryEntry = 0; return s; }
+                long sid = ParseLong(sess[0][0]);
+                List<string[]> rows = Sqlite.Query(DbPath,
+                    "select cast(id as text), cast(coalesce(asset_id,0) as text), coalesce(name,''), coalesce(artist,''), " +
+                    "cast(coalesce(bpm,0) as text), coalesce(key,''), cast(coalesce(end_time,0) as text), " +
+                    "cast(coalesce(played,0) as text), cast(coalesce(start_time,0) as text) " +
+                    "from history_entry where session_id=" + sid + " order by id asc");
+
+                List<long> playing = new List<long>();
+                Dictionary<long, string[]> byEntry = new Dictionary<long, string[]>();
+                Dictionary<long, long> entryAsset = new Dictionary<long, long>();
+                long now = UnixNow();
+                foreach (string[] r in rows)
+                {
+                    long id = ParseLong(r[0]);
+                    long aid = ParseLong(r[1]);
+                    long end = ParseLong(r[6]);
+                    long played = ParseLong(r[7]);
+                    byEntry[id] = r;
+                    entryAsset[id] = aid;
+                    if (played == 1 && aid > 0) s.SessionPlayed.Add(aid);
+                    if (played == 1 && end <= 0) playing.Add(id);
+                }
+                EntryAsset = entryAsset;
+
+                // observation: remember when we first saw each track playing
+                foreach (long id in playing)
+                {
+                    string k = id.ToString(CultureInfo.InvariantCulture);
+                    if (!Obs.ContainsKey(k)) Obs[k] = now;
+                }
+
+                // detect newly started tracks -> transitions
+                bool transitionAdded = false;
+                if (_prevPrimaryEntry != 0)
+                {
+                    foreach (long id in playing)
+                    {
+                        if (_prevPlaying.Contains(id) || id == _prevPrimaryEntry) continue;
+                        long toAsset = entryAsset[id];
+                        string ok = _prevPrimaryEntry.ToString(CultureInfo.InvariantCulture);
+                        long ps;
+                        if (Obs.TryGetValue(ok, out ps) && now > ps && toAsset > 0)
+                        {
+                            double sec = now - ps;
+                            if (sec > 0 && sec < 6 * 3600) AddMix(_prevPrimaryAsset, toAsset, sec);
+                            transitionAdded = true;
+                        }
+                    }
+                }
+                if (transitionAdded) LoadOccurrences();
+
+                // primary = playing entry with the most recent play start
+                long bestEntry = 0, bestAsset = 0, bestObs = long.MinValue, bestStart = long.MinValue;
+                foreach (long id in playing)
+                {
+                    long o;
+                    Obs.TryGetValue(id.ToString(CultureInfo.InvariantCulture), out o);
+                    long start = ParseLong(byEntry[id][8]);
+                    if (o > bestObs || (o == bestObs && start > bestStart))
+                    {
+                        bestObs = o; bestStart = start; bestEntry = id; bestAsset = entryAsset[id];
+                    }
+                }
+
+                // if nothing is playing, fall back to the most recently finished track
+                if (bestEntry == 0)
+                {
+                    long bestEnd = long.MinValue;
+                    foreach (string[] r in rows)
+                    {
+                        if (ParseLong(r[7]) != 1) continue;
+                        long end = ParseLong(r[6]);
+                        if (end > bestEnd) { bestEnd = end; bestEntry = ParseLong(r[0]); bestAsset = ParseLong(r[1]); }
+                    }
+                    if (bestEntry != 0) s.Playing = false;
+                }
+                else s.Playing = true;
+
+                s.PlayingDecks = playing.Count;
+                if (bestEntry != 0)
+                {
+                    Track t;
+                    if (!ById.TryGetValue(bestAsset, out t))
+                    {
+                        string[] r = byEntry[bestEntry];
+                        t = new Track();
+                        t.Id = bestAsset;
+                        t.Name = r[2] ?? "";
+                        t.Artist = r[3] ?? "";
+                        t.Bpm = ParseDouble(r[4]);
+                        t.Key = r[5] ?? "";
+                        t.Camelot = Harmony.ToCamelot(t.Key);
+                    }
+                    s.Current = t;
+                    s.CurrentEntry = bestEntry;
+                    s.CurrentAsset = bestAsset;
+                }
+
+                // prune stale observations
+                List<string> stale = new List<string>();
+                foreach (KeyValuePair<string, long> kv in Obs)
+                {
+                    long eid = ParseLong(kv.Key);
+                    if (!playing.Contains(eid) && now - kv.Value > 6 * 3600) stale.Add(kv.Key);
+                }
+                foreach (string k in stale) Obs.Remove(k);
+
+                _prevPlaying = new HashSet<long>(playing);
+                _prevPrimaryEntry = bestEntry;
+                _prevPrimaryAsset = bestAsset;
+            }
+            catch (Exception ex)
+            {
+                s.Error = ex.Message;
+            }
+            return s;
+        }
+
+        public long UnixNow()
+        {
+            return (long)(DateTime.UtcNow - new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc)).TotalSeconds;
+        }
+
+        public static long ParseLong(string s)
+        {
+            long v;
+            if (long.TryParse(s, NumberStyles.Integer, CultureInfo.InvariantCulture, out v)) return v;
+            return 0;
+        }
+
+        public static double ParseDouble(string s)
+        {
+            double v;
+            if (double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out v)) return v;
+            return 0;
+        }
+
+        public static string FormatSec(long sec)
+        {
+            if (sec < 0) return "--:--";
+            long m = sec / 60;
+            long s = sec % 60;
+            return m + ":" + s.ToString("00");
+        }
+
+        public long MixSecondsAvg(string key)
+        {
+            List<double> list;
+            if (!Mix.TryGetValue(key, out list) || list.Count == 0) return -1;
+            double sum = 0;
+            foreach (double d in list) sum += d;
+            return (long)Math.Round(sum / list.Count);
+        }
+
+        public void SetStyle(long assetId, string style)
+        {
+            string key = assetId.ToString(CultureInfo.InvariantCulture);
+            if (string.IsNullOrEmpty(style)) StyleOverride.Remove(key);
+            else StyleOverride[key] = style;
+            Track t;
+            if (ById.TryGetValue(assetId, out t)) t.Style = Styles.Classify(t, StyleOverride);
+            DataVersion++;
+            SaveState();
+        }
+
+        public List<Rec> Recommend(int tab, Track cur, ref int page, HashSet<long> sessionPlayed, bool sameStyle, int pageSize)
+        {
+            if (pageSize < 1) pageSize = 1;
+            List<Rec> all = new List<Rec>();
+            if (cur == null) return all;
+            if (tab == 0)
+            {
+                // 常接歌曲
+                string prefix = cur.Id + ">";
+                foreach (KeyValuePair<string, int> kv in HistoryTrans)
+                {
+                    if (!kv.Key.StartsWith(prefix)) continue;
+                    string[] parts = kv.Key.Split('>');
+                    long toId = ParseLong(parts[1]);
+                    if (toId == cur.Id) continue;
+                    Track t;
+                    if (!ById.TryGetValue(toId, out t)) continue;
+                    Rec r = MakeRec(t, cur, sessionPlayed);
+                    r.HistoryCount = kv.Value;
+                    r.Score = kv.Value * 10 + r.BpmScore + r.KeyScore;
+                    r.Sub = "接过 " + kv.Value + " 次";
+                    long avg = MixSecondsAvg(kv.Key);
+                    if (avg >= 0) r.Sub += " · 平均 " + FormatSec(avg) + " 接入";
+                    all.Add(r);
+                }
+                all.Sort(delegate(Rec a, Rec b) { return b.Score.CompareTo(a.Score); });
+            }
+            else if (tab == 1)
+            {
+                // 新歌
+                List<Track> sorted = new List<Track>(Library);
+                sorted.Sort(delegate(Track a, Track b) { return b.TimeAdded.CompareTo(a.TimeAdded); });
+                foreach (Track t in sorted)
+                {
+                    if (t.Id == cur.Id) continue;
+                    if (sameStyle && t.Style != cur.Style) continue;
+                    Rec r = MakeRec(t, cur, sessionPlayed);
+                    r.Score = t.TimeAdded;
+                    r.Sub = "新加入";
+                    if (!sameStyle) r.Sub = t.Style + " · " + r.Sub;
+                    all.Add(r);
+                    if (all.Count > 60) break;
+                }
+            }
+            else if (tab == 3)
+            {
+                // 久未播放
+                List<Track> sorted = new List<Track>(Library);
+                sorted.Sort(delegate(Track a, Track b)
+                {
+                    int c = a.PlayCount.CompareTo(b.PlayCount);
+                    if (c != 0) return c;
+                    return b.TimeAdded.CompareTo(a.TimeAdded);
+                });
+                foreach (Track t in sorted)
+                {
+                    if (t.Id == cur.Id) continue;
+                    if (sameStyle && t.Style != cur.Style) continue;
+                    Rec r = MakeRec(t, cur, sessionPlayed);
+                    r.Score = -t.PlayCount;
+                    r.Sub = "播放 " + t.PlayCount + " 次";
+                    if (!sameStyle) r.Sub = t.Style + " · " + r.Sub;
+                    all.Add(r);
+                    if (all.Count > 60) break;
+                }
+            }
+            else
+            {
+                // 下一首：按 BPM / 调性 / 历史评分
+                foreach (Track t in Library)
+                {
+                    if (t.Id == cur.Id) continue;
+                    if (sameStyle && t.Style != cur.Style) continue;
+                    if (t.Bpm <= 0 && string.IsNullOrEmpty(t.Camelot)) continue;
+                    Rec r = MakeRec(t, cur, sessionPlayed);
+                    r.Score = 0.45 * r.KeyScore + 0.40 * r.BpmScore + 0.15 * (r.HistoryCount > 0 ? Math.Min(1.0, 0.35 + 0.15 * (r.HistoryCount - 1)) : 0);
+                    if (sessionPlayed != null && sessionPlayed.Contains(t.Id)) r.Score *= 0.55;
+                    if (!sameStyle) r.Sub = t.Style + " · " + r.Sub;
+                    all.Add(r);
+                }
+                all.Sort(delegate(Rec a, Rec b) { return b.Score.CompareTo(a.Score); });
+            }
+
+            int start = page * pageSize;
+            if (start >= all.Count) { page = 0; start = 0; }
+            List<Rec> pageList = new List<Rec>();
+            for (int i = start; i < start + pageSize && i < all.Count; i++) pageList.Add(all[i]);
+            return pageList;
+        }
+
+        private Rec MakeRec(Track t, Track cur, HashSet<long> sessionPlayed)
+        {
+            Rec r = new Rec();
+            r.Track = t;
+            r.Right = string.Format("{0:0.#} BPM · {1}", t.Bpm, string.IsNullOrEmpty(t.Camelot) ? t.Key : t.Camelot);
+            r.KeyScore = Harmony.KeyScore(cur.Camelot, t.Camelot);
+            r.BpmScore = Harmony.BpmScore(cur.Bpm, t.Bpm);
+            string key = cur.Id + ">" + t.Id;
+            int c;
+            if (HistoryTrans.TryGetValue(key, out c)) r.HistoryCount = c;
+            double d = t.Bpm - cur.Bpm;
+            string bpmTxt = string.Format("{0}{1:0.0}", d >= 0 ? "+" : "", d);
+            string keyTxt;
+            if (r.KeyScore >= 0.99) keyTxt = "同调";
+            else if (r.KeyScore >= 0.75) keyTxt = "调性相邻";
+            else if (r.KeyScore >= 0.5) keyTxt = "调性相近";
+            else if (r.KeyScore <= 0 || string.IsNullOrEmpty(t.Camelot)) keyTxt = "调性未知";
+            else keyTxt = "调性偏差";
+            r.Sub = "BPM " + bpmTxt + " · " + keyTxt;
+            if (r.HistoryCount > 0) r.Sub += " · 接过 " + r.HistoryCount + " 次";
+            return r;
+        }
+    }
+
+    /// <summary>Loose style tags for the user's local library. Default is Hip-Hop/Rap;
+    /// known non-hip-hop artists are listed explicitly. Manual overrides win.</summary>
+    public static class Styles
+    {
+        public const string HipHop = "Hip-Hop/Rap";
+        public const string Pop = "Pop";
+        public const string Electronic = "电子/舞曲";
+        public const string Band = "摇滚/乐队";
+        public const string Indie = "独立/民谣";
+        public const string Other = "其他";
+        public static readonly string[] All = { HipHop, Pop, Electronic, Band, Indie, Other };
+
+        private static readonly Dictionary<string, string> Map = BuildMap();
+
+        private static void Add(Dictionary<string, string> m, string style, params string[] names)
+        {
+            foreach (string n in names) m[n.Trim()] = style;
+        }
+
+        private static Dictionary<string, string> BuildMap()
+        {
+            Dictionary<string, string> m = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+            Add(m, Pop,
+                "Kiri T", "By2", "陈奕迅", "eason and the duo band", "徐佳莹", "小霞", "卫兰",
+                "G.E.M.邓紫棋", "陶喆", "郭采洁", "曾沛慈", "张月", "Trang Pháp", "薛凯琪", "蔡健雅",
+                "王菲", "王心凌", "张惠妹", "周慧敏", "余佳运", "moon tang", "黄小琥", "黄丽玲",
+                "项睿娴", "韦雄", "韦礼安", "钟嘉欣", "郭静", "闻人听書_", "邓寓君（等什么君）",
+                "许嵩", "朱婷婷", "袁娅维TIA RAY", "萨顶顶", "莫文蔚", "范玮琪", "汪苏泷",
+                "王贰浪", "沈雁", "江语晨", "林洁心", "林忆莲", "杨坤", "杨千嬅", "杨丞琳",
+                "李遐怡", "JENNIE", "李玖哲", "李佳薇", "朱婧汐Akini Jing", "方大同", "戴佩妮",
+                "徐若瑄", "尚雯婕", "王濛", "陈瑶", "官恩娜", "孙燕姿", "华晨宇", "何洁",
+                "MC 张天赋", "AGA", "Dizzy Dizzo (蔡诗芸)", "蔡诗芸", "Gordon Flanders", "Gareth.T",
+                "王赫野", "张靓颖", "张碧晨", "曾柯淳", "卡西恩Cacien", "step.jad依加",
+                "Frank Ocean", "The Weeknd", "Justin Bieber", "Jason Derulo", "JVKE",
+                "Nicky Youre", "hey daisy", "24kGoldn", "Becky G", "Burna Boy", "George Michael",
+                "Patti Austin", "LISA", "aespa", "XG", "FIFTY FIFTY", "YELLOW黄宣", "9m88",
+                "350Ton-Xll！", "2z2");
+
+            Add(m, Electronic,
+                "2hollis", "Tiffany Day", "slayr", "Jane Remover", "Xanemusic", "Marc Benjamin",
+                "RayRay", "Castion", "Sweet Harmony", "Aaron Smith", "Luvli", "Krono", "SURA",
+                "Cyber Foxx", "Mola Oddity", "FKA twigs", "Krimsonn");
+
+            Add(m, Band,
+                "Imagine Dragons", "Blitz Kids", "Mr.", "Fine乐团", "RADWIMPS", "Tame Impala");
+
+            Add(m, Indie,
+                "宋冬野", "陈粒", "陈绮贞", "卢广仲");
+
+            Add(m, Other,
+                "Serato", "VALORANT", "Stella Mwangi", "Quadrant Shield Music", "V.A.",
+                "坂本龍一", "澤野弘之", "R!N", "Gemie", "悠太", "リナダ", "Mithoon", "Arijit Singh",
+                "TENI", "Olamide", "Gordinho Bolado", "CACAU CHUU", "Selphius", "BeMax",
+                "BabyWay", "Altajmusic", "Yoanko Futura", "MIKOLAS", "地下少女樂隊");
+
+            // well-known rap acts explicitly tagged so collaborations keep their style
+            Add(m, HipHop,
+                "Don Toliver", "Kanye West", "Ye", "Playboi Carti", "Kendrick Lamar", "Drake",
+                "Gunna", "Lil Baby", "Young Thug", "A$AP Rocky", "Skepta", "Central Cee", "Dave",
+                "JID", "21 Savage", "Lil Uzi Vert", "NLE Choppa", "Kodak Black", "CJ",
+                "Juice WRLD", "Eminem", "XXXTENTACION", "PnB Rock", "Trippie Redd", "Nicki Minaj",
+                "Ice Spice", "MC HotDog 热狗", "GAI周延", "KnowKnow", "Melo", "PSY.P", "GALI",
+                "ICE杨长青", "KEY.L刘聪", "功夫胖KUNGFU-PEN", "法老", "艾热 AIR", "艾福杰尼",
+                "邓典果DDG", "谢帝", "王以太", "李佳隆", "李大奔BENZO", "杨和苏KeyNG", "马思唯",
+                "艾志恒Asen", "蛋堡", "国蛋", "顽童MJ116", "YoungQueenz", "Dough-Boy", "TizzyT",
+                "Slick Rick", "Nujabes", "McKinley Dixon");
+            return m;
+        }
+
+        public static string Classify(Track t, Dictionary<string, string> overrides)
+        {
+            string ov;
+            if (overrides != null && overrides.TryGetValue(t.Id.ToString(CultureInfo.InvariantCulture), out ov) && !string.IsNullOrEmpty(ov))
+                return ov;
+            string g = (t.Genre ?? "").Trim();
+            if (g.Length > 0)
+            {
+                string gl = g.ToLowerInvariant();
+                if (gl.Contains("hip") || gl.Contains("rap") || gl.Contains("trap")) return HipHop;
+                if (gl.Contains("pop")) return Pop;
+                if (gl.Contains("house") || gl.Contains("electronic") || gl.Contains("dance") || gl.Contains("edm") || gl.Contains("techno") || gl.Contains("dnb")) return Electronic;
+                if (gl.Contains("rock")) return Band;
+                if (gl.Contains("folk") || gl.Contains("indie") || gl.Contains("country")) return Indie;
+                return Other;
+            }
+            string artist = (t.Artist ?? "").Trim();
+            if (artist.Length == 0) return Other;
+            string[] parts = artist.Split(new char[] { '/', '&', ',', ';', '、', '，' }, StringSplitOptions.RemoveEmptyEntries);
+            string s;
+            if (parts.Length > 0 && Map.TryGetValue(parts[0].Trim(), out s)) return s;
+            foreach (string p in parts) if (Map.TryGetValue(p.Trim(), out s)) return s;
+            return HipHop;
+        }
+    }
+
+    /// <summary>Reads the embedded cover from ID3v2 (MP3) or FLAC and returns a square bitmap.</summary>
+    public static class CoverArt
+    {
+        public static Bitmap LoadSquare(string path, int size)
+        {
+            if (string.IsNullOrEmpty(path)) return null;
+            byte[] data = null;
+            try
+            {
+                if (!File.Exists(path)) return null;
+                if (path.EndsWith(".mp3", StringComparison.OrdinalIgnoreCase)) data = ReadMp3Cover(path);
+                else data = ReadFlacCover(path);
+            }
+            catch { return null; }
+            if (data == null || data.Length == 0) return null;
+            try
+            {
+                using (MemoryStream ms = new MemoryStream(data))
+                using (Image img = Image.FromStream(ms))
+                {
+                    Bitmap bmp = new Bitmap(size, size, PixelFormat.Format32bppArgb);
+                    using (Graphics g = Graphics.FromImage(bmp))
+                    {
+                        g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+                        g.PixelOffsetMode = PixelOffsetMode.HighQuality;
+                        g.SmoothingMode = SmoothingMode.HighQuality;
+                        float scale = Math.Max((float)size / img.Width, (float)size / img.Height);
+                        float w = img.Width * scale, h = img.Height * scale;
+                        g.DrawImage(img, (size - w) / 2f, (size - h) / 2f, w, h);
+                    }
+                    return bmp;
+                }
+            }
+            catch { return null; }
+        }
+
+        private static int Synchsafe(byte[] b, int off)
+        {
+            return ((b[off] & 0x7F) << 21) | ((b[off + 1] & 0x7F) << 14) | ((b[off + 2] & 0x7F) << 7) | (b[off + 3] & 0x7F);
+        }
+
+        private static byte[] ReadMp3Cover(string path)
+        {
+            using (FileStream fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+            {
+                byte[] h = new byte[10];
+                if (fs.Read(h, 0, 10) < 10) return null;
+                if (h[0] != 'I' || h[1] != 'D' || h[2] != '3') return null;
+                int ver = h[3];
+                int flags = h[5];
+                int tagSize = Synchsafe(h, 6);
+                if (tagSize <= 0 || tagSize > 32 * 1024 * 1024) return null;
+                byte[] tag = new byte[tagSize];
+                int read = 0;
+                while (read < tagSize)
+                {
+                    int n = fs.Read(tag, read, tagSize - read);
+                    if (n <= 0) break;
+                    read += n;
+                }
+                int pos = 0;
+                if ((flags & 0x40) != 0)
+                {
+                    if (ver >= 4) pos = Synchsafe(tag, 0);
+                    else pos = 4 + ((tag[0] << 24) | (tag[1] << 16) | (tag[2] << 8) | tag[3]);
+                }
+                while (pos + 10 <= tag.Length)
+                {
+                    byte c0 = tag[pos];
+                    if (!((c0 >= 'A' && c0 <= 'Z') || (c0 >= '0' && c0 <= '9'))) break;
+                    string id = Encoding.ASCII.GetString(tag, pos, 4);
+                    int size = ver >= 4
+                        ? Synchsafe(tag, pos + 4)
+                        : ((tag[pos + 4] << 24) | (tag[pos + 5] << 16) | (tag[pos + 6] << 8) | tag[pos + 7]);
+                    pos += 10;
+                    if (size <= 0 || pos + size > tag.Length) break;
+                    if (id == "APIC") return ParseApic(tag, pos, size);
+                    pos += size;
+                }
+            }
+            return null;
+        }
+
+        private static byte[] ParseApic(byte[] t, int off, int size)
+        {
+            int end = off + size;
+            if (end > t.Length) end = t.Length;
+            int enc = t[off];
+            int p = off + 1;
+            while (p < end && t[p] != 0) p++; // mime
+            p++;
+            p++; // picture type
+            if (enc == 1 || enc == 2)
+            {
+                while (p + 1 < end && !(t[p] == 0 && t[p + 1] == 0)) p += 2;
+                p += 2;
+            }
+            else
+            {
+                while (p < end && t[p] != 0) p++;
+                p++;
+            }
+            for (int i = p; i < end; i++)
+            {
+                if (i + 2 < end && t[i] == 0xFF && t[i + 1] == 0xD8 && t[i + 2] == 0xFF)
+                {
+                    byte[] r = new byte[end - i];
+                    Buffer.BlockCopy(t, i, r, 0, r.Length);
+                    return r;
+                }
+                if (i + 3 < end && t[i] == 0x89 && t[i + 1] == 0x50 && t[i + 2] == 0x4E && t[i + 3] == 0x47)
+                {
+                    byte[] r = new byte[end - i];
+                    Buffer.BlockCopy(t, i, r, 0, r.Length);
+                    return r;
+                }
+            }
+            return null;
+        }
+
+        private static byte[] ReadFlacCover(string path)
+        {
+            using (FileStream fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+            {
+                byte[] head = new byte[4];
+                if (fs.Read(head, 0, 4) < 4 || head[0] != 'f' || head[1] != 'L' || head[2] != 'a' || head[3] != 'C') return null;
+                // walk metadata blocks
+                byte b = 0x80;
+                while ((b & 0x80) == 0)
+                {
+                    byte[] bh = new byte[4];
+                    if (fs.Read(bh, 0, 4) < 4) break;
+                    b = bh[0];
+                    int type = bh[0] & 0x7F;
+                    int len = (bh[1] << 16) | (bh[2] << 8) | bh[3];
+                    if (type == 6)
+                    {
+                        byte[] data = new byte[len];
+                        int read = 0;
+                        while (read < len) { int n = fs.Read(data, read, len - read); if (n <= 0) break; read += n; }
+                        int p = 4;
+                        int mimeLen = (data[p] << 24) | (data[p + 1] << 16) | (data[p + 2] << 8) | data[p + 3]; p += 4 + mimeLen;
+                        p += 4; // desc len
+                        int descLen = (data[p] << 24) | (data[p + 1] << 16) | (data[p + 2] << 8) | data[p + 3]; p += 4 + descLen;
+                        p += 16; // width height depth colors
+                        int imgLen = (data[p] << 24) | (data[p + 1] << 16) | (data[p + 2] << 8) | data[p + 3]; p += 4;
+                        if (imgLen > 0 && p + imgLen <= data.Length)
+                        {
+                            byte[] r = new byte[imgLen];
+                            Buffer.BlockCopy(data, p, r, 0, imgLen);
+                            return r;
+                        }
+                        return null;
+                    }
+                    fs.Seek(len, SeekOrigin.Current);
+                }
+            }
+            return null;
+        }
+    }
+}
