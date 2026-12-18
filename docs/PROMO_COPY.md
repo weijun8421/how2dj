@@ -15,8 +15,8 @@ Chinese images are in [`promo/`](promo/); English images are in [`promo/en/`](pr
 | 06 | 使用方法 | How to use | [`06-how-to.png`](promo/06-how-to.png) | [`06-how-to.png`](promo/en/06-how-to.png) |
 | 00 | 总览 | Overview | [`00-overview.png`](promo/00-overview.png) | [`00-overview.png`](promo/en/00-overview.png) |
 
-应用内可在 **Settings → Language** 切换中英文；中英两套界面、截图和宣传图均已提供。
-The app language is switchable in **Settings → Language**; both Chinese and English UI, screenshots and promo cards are included.
+应用内可在 **设置 → 语言 / Settings → Language** 切换中英文；中英两套界面、截图和宣传图均已提供。
+The app language is switchable in **Settings → Language / 设置 → 语言**; both Chinese and English UI, screenshots and promo cards are included.
 
 ## 中文
 

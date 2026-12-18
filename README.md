@@ -38,7 +38,7 @@ HOW 2 DJ 是一个独立的 Windows 桌面悬浮小窗，**不是 Serato 插件*
 - **同曲风**：一键过滤；右键任意歌曲可手动修改曲风。
 - **桌面企鹅**：双击左上角 “HOW 2 DJ” 收起成 92×92 的圆形企鹅；双击企鹅展开，按住可拖动。
 - **双主题**：暗色 / 奶油纸（浅色），一键切换并记住。
-- **中文 / English**：界面支持中英文切换（设置 → Language），同时提供两套截图和宣传图。
+- **中文 / English**：界面支持中英文切换（设置 → 语言 / Language），同时提供两套截图和宣传图。
 - **设置**：更改 Serato 曲库位置、更改接歌历史数据保存位置、切换主题、切换语言、打开关于。
 - **窗口**：无边框圆角、可拖边/拖角缩放、记住位置与大小、可置顶。
 
@@ -52,7 +52,7 @@ HOW 2 DJ 是一个独立的 Windows 桌面悬浮小窗，**不是 Serato 插件*
 | 下一首推荐 | 关于 |
 | <img src="docs/images/app-next.png" width="330"> | <img src="docs/images/about.png" width="330"> |
 
-英文界面截图见 [`README_EN.md`](README_EN.md)，或在 **Settings → Language** 里切换。
+英文界面截图见 [`README_EN.md`](README_EN.md)，或在 **设置 → 语言** 里切换。
 
 ## 快速开始
 
