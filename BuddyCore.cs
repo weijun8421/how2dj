@@ -12,6 +12,27 @@ using System.Web.Script.Serialization;
 
 namespace SeratoBuddy
 {
+    /// <summary>Tiny two-language string helper (Chinese default, English optional).</summary>
+    public static class Lang
+    {
+        public static bool En = false;
+
+        public static string S(string zh, string en)
+        {
+            return En ? en : zh;
+        }
+
+        public static string StyleName(string style)
+        {
+            if (!En) return style;
+            if (style == Styles.Electronic) return "Electronic/Dance";
+            if (style == Styles.Band) return "Rock/Band";
+            if (style == Styles.Indie) return "Indie/Folk";
+            if (style == Styles.Other) return "Other";
+            return style;
+        }
+    }
+
     public class Track
     {
         public long Id;
@@ -89,12 +110,12 @@ namespace SeratoBuddy
             List<string[]> rows = new List<string[]>();
             IntPtr db;
             int rc = sqlite3_open_v2(Encoding.UTF8.GetBytes(path + "\0"), out db, 1, IntPtr.Zero);
-            if (rc != SQLITE_OK) throw new Exception("无法打开 Serato 数据库 (" + rc + ")");
+            if (rc != SQLITE_OK) throw new Exception(Lang.S("无法打开 Serato 数据库 (", "Cannot open Serato database (") + rc + ")");
             try
             {
                 IntPtr st;
                 rc = sqlite3_prepare_v2(db, Encoding.UTF8.GetBytes(sql + "\0"), -1, out st, IntPtr.Zero);
-                if (rc != SQLITE_OK) throw new Exception("查询失败 (" + rc + ")");
+                if (rc != SQLITE_OK) throw new Exception(Lang.S("查询失败 (", "Query failed (") + rc + ")");
                 try
                 {
                     int cols = sqlite3_column_count(st);
@@ -216,6 +237,7 @@ namespace SeratoBuddy
         public Dictionary<long, long> EntryAsset = new Dictionary<long, long>();
         public bool TopMost = true;
         public bool LightTheme = false;
+        public string Language = "zh";
         public string DefaultDbPath = "";
         public int PosX = -1;
         public int PosY = -1;
@@ -565,6 +587,7 @@ namespace SeratoBuddy
                     foreach (KeyValuePair<string, object> kv in (Dictionary<string, object>)v) LastSec[kv.Key] = Convert.ToDouble(kv.Value, CultureInfo.InvariantCulture);
                 if (d.TryGetValue("topMost", out v) && v is bool) TopMost = (bool)v;
                 if (d.TryGetValue("light", out v) && v is bool) LightTheme = (bool)v;
+                if (d.TryGetValue("lang", out v) && v != null && v.ToString() == "en") Language = "en";
                 if (d.TryGetValue("dbPath", out v) && v != null && v.ToString().Trim().Length > 0) DbPath = v.ToString();
                 if (d.TryGetValue("posX", out v)) PosX = (int)Convert.ToInt64(v, CultureInfo.InvariantCulture);
                 if (d.TryGetValue("posY", out v)) PosY = (int)Convert.ToInt64(v, CultureInfo.InvariantCulture);
@@ -587,6 +610,7 @@ namespace SeratoBuddy
                 d["lastSec"] = LastSec;
                 d["topMost"] = TopMost;
                 d["light"] = LightTheme;
+                d["lang"] = Language;
                 d["dbPath"] = DbPath;
                 d["posX"] = PosX;
                 d["posY"] = PosY;
@@ -819,9 +843,9 @@ namespace SeratoBuddy
                     Rec r = MakeRec(t, cur, sessionPlayed);
                     r.HistoryCount = kv.Value;
                     r.Score = kv.Value * 10 + r.BpmScore + r.KeyScore;
-                    r.Sub = "接过 " + kv.Value + " 次";
+                    r.Sub = Lang.S("接过 " + kv.Value + " 次", "Mixed in " + kv.Value + "×");
                     long avg = MixSecondsAvg(kv.Key);
-                    if (avg >= 0) r.Sub += " · 平均 " + FormatSec(avg) + " 接入";
+                    if (avg >= 0) r.Sub += Lang.S(" · 平均 " + FormatSec(avg) + " 接入", " · avg " + FormatSec(avg));
                     all.Add(r);
                 }
                 all.Sort(delegate(Rec a, Rec b) { return b.Score.CompareTo(a.Score); });
@@ -837,8 +861,8 @@ namespace SeratoBuddy
                     if (sameStyle && t.Style != cur.Style) continue;
                     Rec r = MakeRec(t, cur, sessionPlayed);
                     r.Score = t.TimeAdded;
-                    r.Sub = "新加入";
-                    if (!sameStyle) r.Sub = t.Style + " · " + r.Sub;
+                    r.Sub = Lang.S("新加入", "New");
+                    if (!sameStyle) r.Sub = Lang.StyleName(t.Style) + " · " + r.Sub;
                     all.Add(r);
                     if (all.Count > 60) break;
                 }
@@ -859,8 +883,8 @@ namespace SeratoBuddy
                     if (sameStyle && t.Style != cur.Style) continue;
                     Rec r = MakeRec(t, cur, sessionPlayed);
                     r.Score = -t.PlayCount;
-                    r.Sub = "播放 " + t.PlayCount + " 次";
-                    if (!sameStyle) r.Sub = t.Style + " · " + r.Sub;
+                    r.Sub = Lang.S("播放 " + t.PlayCount + " 次", "Played " + t.PlayCount + " times");
+                    if (!sameStyle) r.Sub = Lang.StyleName(t.Style) + " · " + r.Sub;
                     all.Add(r);
                     if (all.Count > 60) break;
                 }
@@ -876,7 +900,7 @@ namespace SeratoBuddy
                     Rec r = MakeRec(t, cur, sessionPlayed);
                     r.Score = 0.45 * r.KeyScore + 0.40 * r.BpmScore + 0.15 * (r.HistoryCount > 0 ? Math.Min(1.0, 0.35 + 0.15 * (r.HistoryCount - 1)) : 0);
                     if (sessionPlayed != null && sessionPlayed.Contains(t.Id)) r.Score *= 0.55;
-                    if (!sameStyle) r.Sub = t.Style + " · " + r.Sub;
+                    if (!sameStyle) r.Sub = Lang.StyleName(t.Style) + " · " + r.Sub;
                     all.Add(r);
                 }
                 all.Sort(delegate(Rec a, Rec b) { return b.Score.CompareTo(a.Score); });
@@ -902,13 +926,13 @@ namespace SeratoBuddy
             double d = t.Bpm - cur.Bpm;
             string bpmTxt = string.Format("{0}{1:0.0}", d >= 0 ? "+" : "", d);
             string keyTxt;
-            if (r.KeyScore >= 0.99) keyTxt = "同调";
-            else if (r.KeyScore >= 0.75) keyTxt = "调性相邻";
-            else if (r.KeyScore >= 0.5) keyTxt = "调性相近";
-            else if (r.KeyScore <= 0 || string.IsNullOrEmpty(t.Camelot)) keyTxt = "调性未知";
-            else keyTxt = "调性偏差";
+            if (r.KeyScore >= 0.99) keyTxt = Lang.S("同调", "Same key");
+            else if (r.KeyScore >= 0.75) keyTxt = Lang.S("调性相邻", "Near key");
+            else if (r.KeyScore >= 0.5) keyTxt = Lang.S("调性相近", "Close key");
+            else if (r.KeyScore <= 0 || string.IsNullOrEmpty(t.Camelot)) keyTxt = Lang.S("调性未知", "Unknown key");
+            else keyTxt = Lang.S("调性偏差", "Off key");
             r.Sub = "BPM " + bpmTxt + " · " + keyTxt;
-            if (r.HistoryCount > 0) r.Sub += " · 接过 " + r.HistoryCount + " 次";
+            if (r.HistoryCount > 0) r.Sub += Lang.S(" · 接过 " + r.HistoryCount + " 次", " · " + r.HistoryCount + "× before");
             return r;
         }
     }

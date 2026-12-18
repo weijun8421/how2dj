@@ -17,7 +17,7 @@ Next track? Take a quick look.
 
 </div>
 
-![HOW 2 DJ promo overview](docs/promo/00-overview.png)
+![HOW 2 DJ promo overview](docs/promo/en/00-overview.png)
 
 ## What is it
 
@@ -38,18 +38,21 @@ No plugin to install, no library to import, and no changes to your Serato files.
 - **Same style**: one-click filter; right-click any track to set its style manually.
 - **Desktop penguin**: double-click “HOW 2 DJ” at the top-left to collapse the window into a 92×92 round penguin; double-click the penguin to expand, drag to move.
 - **Two themes**: dark and cream-paper light theme, remembered between sessions.
-- **Settings**: change the Serato library path, change where the history/settings file is stored, switch themes, open About.
+- **Chinese / English**: switch the interface language in Settings → Language; both screenshots and promo cards come in two languages.
+- **Settings**: change the Serato library path, change where the history/settings file is stored, switch themes, switch language, open About.
 - **Window**: borderless rounded window, resize from edges/corners, remembered position and size, optional always-on-top.
 
 ## Screenshots
 
 | Dark theme | Cream-paper theme |
 |:---:|:---:|
-| <img src="docs/images/app-dark.png" width="330"> | <img src="docs/images/app-light.png" width="330"> |
+| <img src="docs/images/en/app-dark.png" width="330"> | <img src="docs/images/en/app-light.png" width="330"> |
 | Search | Settings |
-| <img src="docs/images/search.png" width="330"> | <img src="docs/images/settings.png" width="330"> |
+| <img src="docs/images/en/search.png" width="330"> | <img src="docs/images/en/settings.png" width="330"> |
 | Next-track suggestions | About |
-| <img src="docs/images/app-next.png" width="330"> | <img src="docs/images/about.png" width="330"> |
+| <img src="docs/images/en/app-next.png" width="330"> | <img src="docs/images/en/about.png" width="330"> |
+
+Chinese screenshots are in [`docs/images/`](docs/images/) and [`README.md`](README.md); switch the app language in **Settings → Language**.
 
 ## Quick start
 
@@ -101,8 +104,8 @@ HOW2DJ/
 ├─ release/
 │  └─ HOW2DJ.exe      prebuilt executable
 ├─ docs/
-│  ├─ images/         app screenshots
-│  ├─ promo/          promo cards (1080×1350)
+│  ├─ images/         app screenshots (Chinese); images/en/ for English
+│  ├─ promo/          promo cards (1080×1350, Chinese); promo/en/ for English
 │  └─ PROMO_COPY.md   bilingual promo copy
 ├─ README.md
 ├─ README_EN.md
@@ -123,11 +126,11 @@ HOW2DJ/
 
 | | |
 |:---:|:---:|
-| <img src="docs/promo/01-cover.png" width="300"> | <img src="docs/promo/02-front-back.png" width="300"> |
-| <img src="docs/promo/03-recommend.png" width="300"> | <img src="docs/promo/04-search.png" width="300"> |
-| <img src="docs/promo/05-theme-penguin.png" width="300"> | <img src="docs/promo/06-how-to.png" width="300"> |
+| <img src="docs/promo/en/01-cover.png" width="300"> | <img src="docs/promo/en/02-prev-next.png" width="300"> |
+| <img src="docs/promo/en/03-recommend.png" width="300"> | <img src="docs/promo/en/04-search.png" width="300"> |
+| <img src="docs/promo/en/05-theme-penguin.png" width="300"> | <img src="docs/promo/en/06-how-to.png" width="300"> |
 
-Six 1080×1350 cards plus an overview are in [`docs/promo/`](docs/promo/). Ready-to-use titles, body copy and tags are in [`docs/PROMO_COPY.md`](docs/PROMO_COPY.md).
+Six English 1080×1350 cards plus an overview are in [`docs/promo/en/`](docs/promo/en/); the Chinese versions are in [`docs/promo/`](docs/promo/). Ready-to-use titles, body copy and tags are in [`docs/PROMO_COPY.md`](docs/PROMO_COPY.md).
 
 ## Credits & feedback
 

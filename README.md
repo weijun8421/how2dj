@@ -38,7 +38,8 @@ HOW 2 DJ 是一个独立的 Windows 桌面悬浮小窗，**不是 Serato 插件*
 - **同曲风**：一键过滤；右键任意歌曲可手动修改曲风。
 - **桌面企鹅**：双击左上角 “HOW 2 DJ” 收起成 92×92 的圆形企鹅；双击企鹅展开，按住可拖动。
 - **双主题**：暗色 / 奶油纸（浅色），一键切换并记住。
-- **设置**：更改 Serato 曲库位置、更改接歌历史数据保存位置、切换主题、打开关于。
+- **中文 / English**：界面支持中英文切换（设置 → Language），同时提供两套截图和宣传图。
+- **设置**：更改 Serato 曲库位置、更改接歌历史数据保存位置、切换主题、切换语言、打开关于。
 - **窗口**：无边框圆角、可拖边/拖角缩放、记住位置与大小、可置顶。
 
 ## 界面
@@ -50,6 +51,8 @@ HOW 2 DJ 是一个独立的 Windows 桌面悬浮小窗，**不是 Serato 插件*
 | <img src="docs/images/search.png" width="330"> | <img src="docs/images/settings.png" width="330"> |
 | 下一首推荐 | 关于 |
 | <img src="docs/images/app-next.png" width="330"> | <img src="docs/images/about.png" width="330"> |
+
+英文界面截图见 [`README_EN.md`](README_EN.md)，或在 **Settings → Language** 里切换。
 
 ## 快速开始
 
@@ -101,8 +104,8 @@ HOW2DJ/
 ├─ release/
 │  └─ HOW2DJ.exe      编译好的程序（可直接下载运行）
 ├─ docs/
-│  ├─ images/         界面截图
-│  ├─ promo/          宣传图（1080×1350）
+│  ├─ images/         界面截图（中文）；images/en/ 为英文截图
+│  ├─ promo/          宣传图（1080×1350，中文）；promo/en/ 为英文版
 │  └─ PROMO_COPY.md   中英双语宣传文案
 ├─ README.md
 ├─ README_EN.md
@@ -127,7 +130,7 @@ HOW2DJ/
 | <img src="docs/promo/03-recommend.png" width="300"> | <img src="docs/promo/04-search.png" width="300"> |
 | <img src="docs/promo/05-theme-penguin.png" width="300"> | <img src="docs/promo/06-how-to.png" width="300"> |
 
-6 张 1080×1350 的图和总览在 [`docs/promo/`](docs/promo/)；可直接复制使用的标题、正文和标签见 [`docs/PROMO_COPY.md`](docs/PROMO_COPY.md)。
+6 张 1080×1350 的图和总览在 [`docs/promo/`](docs/promo/)；英文版在 [`docs/promo/en/`](docs/promo/en/)（[英文总览](docs/promo/en/00-overview.png)）；可直接复制使用的标题、正文和标签见 [`docs/PROMO_COPY.md`](docs/PROMO_COPY.md)。
 
 ## 制作与反馈
 

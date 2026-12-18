@@ -1,19 +1,22 @@
 # HOW 2 DJ — 宣传文案 / Promo Copy
 
-图片在 [`docs/promo/`](promo/)，尺寸 1080×1350。
-Images are in [`docs/promo/`](promo/), sized 1080×1350.
+中文图在 [`promo/`](promo/)，英文图在 [`promo/en/`](promo/en/)，尺寸均为 1080×1350。
+Chinese images are in [`promo/`](promo/); English images are in [`promo/en/`](promo/en/). All are 1080×1350.
 
 ## 图片顺序 / Image order
 
-| # | 中文 | English | 文件 / File |
-|---|---|---|---|
-| 01 | 封面介绍 | Cover | [`01-cover.png`](promo/01-cover.png) |
-| 02 | 前后曲 | Previous / next | [`02-front-back.png`](promo/02-front-back.png) |
-| 03 | 按习惯推荐 | Recommendations | [`03-recommend.png`](promo/03-recommend.png) |
-| 04 | 查歌 | Search | [`04-search.png`](promo/04-search.png) |
-| 05 | 双主题与企鹅 | Themes & penguin | [`05-theme-penguin.png`](promo/05-theme-penguin.png) |
-| 06 | 使用方法 | How to use | [`06-how-to.png`](promo/06-how-to.png) |
-| 00 | 总览 | Overview | [`00-overview.png`](promo/00-overview.png) |
+| # | 中文 | English | 中文图片 / Chinese file | English file |
+|---|---|---|---|---|
+| 01 | 封面介绍 | Cover | [`01-cover.png`](promo/01-cover.png) | [`01-cover.png`](promo/en/01-cover.png) |
+| 02 | 前后曲 | Previous / next | [`02-front-back.png`](promo/02-front-back.png) | [`02-prev-next.png`](promo/en/02-prev-next.png) |
+| 03 | 按习惯推荐 | Recommendations | [`03-recommend.png`](promo/03-recommend.png) | [`03-recommend.png`](promo/en/03-recommend.png) |
+| 04 | 查歌 | Search | [`04-search.png`](promo/04-search.png) | [`04-search.png`](promo/en/04-search.png) |
+| 05 | 双主题与企鹅 | Themes & penguin | [`05-theme-penguin.png`](promo/05-theme-penguin.png) | [`05-theme-penguin.png`](promo/en/05-theme-penguin.png) |
+| 06 | 使用方法 | How to use | [`06-how-to.png`](promo/06-how-to.png) | [`06-how-to.png`](promo/en/06-how-to.png) |
+| 00 | 总览 | Overview | [`00-overview.png`](promo/00-overview.png) | [`00-overview.png`](promo/en/00-overview.png) |
+
+应用内可在 **Settings → Language** 切换中英文；中英两套界面、截图和宣传图均已提供。
+The app language is switchable in **Settings → Language**; both Chinese and English UI, screenshots and promo cards are included.
 
 ## 中文
 

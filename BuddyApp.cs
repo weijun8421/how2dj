@@ -89,7 +89,9 @@ namespace SeratoBuddy
             }
         }
 
-        static readonly string[] TabNames = { "前后曲", "常接歌曲", "新歌", "下一首", "久未播放" };
+        static readonly string[] TabNamesZh = { "前后曲", "常接歌曲", "新歌", "下一首", "久未播放" };
+        static readonly string[] TabNamesEn = { "Prev/Next", "Frequent", "New", "Next", "Long Ago" };
+        private string[] tabNames = TabNamesZh;
         const int RowH = 66;
         const int RowCardH = 64;
         const int SearchRowH = 54;
@@ -368,7 +370,7 @@ namespace SeratoBuddy
             lblFooter.Font = fFoot;
             lblFooter.ForeColor = FooterColor;
             lblFooter.AutoEllipsis = true;
-            lblFooter.Text = "HOW 2 DJ · 正在读取 Serato 曲库…";
+            lblFooter.Text = Lang.S("HOW 2 DJ · 正在读取 Serato 曲库…", "HOW 2 DJ · Loading Serato library…");
             Controls.Add(lblFooter);
 
             BuildStyleMenu();
@@ -652,14 +654,26 @@ namespace SeratoBuddy
         {
             int W = ClientSize.Width;
             int H = ClientSize.Height;
-            btnClose.Location = new Point(W - 60, 9);
-            btnSettings.Location = new Point(W - 110, 9);
-            btnPin.Location = new Point(W - 160, 9);
-            btnLive.Location = new Point(W - 232, 9);
-            btnSearch.Location = new Point(W - 282, 9);
+            if (Lang.En)
+            {
+                btnClose.Location = new Point(W - 60, 9);
+                btnSettings.Location = new Point(W - 128, 9);
+                btnPin.Location = new Point(W - 198, 9);
+                btnLive.Location = new Point(W - 252, 9);
+                btnSearch.Location = new Point(W - 314, 9);
+            }
+            else
+            {
+                btnClose.Location = new Point(W - 60, 9);
+                btnSettings.Location = new Point(W - 110, 9);
+                btnPin.Location = new Point(W - 160, 9);
+                btnLive.Location = new Point(W - 232, 9);
+                btnSearch.Location = new Point(W - 282, 9);
+            }
             lblTitle.Width = W - 242;
             lblArtist.Width = W - 242;
-            lblStyle.Width = W - 242;
+            // the style line sits below the BPM/key labels, so it can use the full width
+            lblStyle.Width = W - 108;
             lblBpm.Location = new Point(W - 144, 58);
             lblKey.Location = new Point(W - 144, 94);
             tabs.Width = Math.Max(272, W - 156);
@@ -744,6 +758,8 @@ namespace SeratoBuddy
         private void Init()
         {
             data.Load();
+            Lang.En = data.Language == "en";
+            ApplyLanguage(false);
             lightTheme = data.LightTheme;
             ApplyTheme(lightTheme, false);
             if (data.WinW >= 420 && data.WinH >= 520)
@@ -795,9 +811,60 @@ namespace SeratoBuddy
 
         private void UpdatePin()
         {
-            btnPin.Text = TopMost ? "已置顶" : "置顶";
+            btnPin.Text = TopMost ? Lang.S("已置顶", "Pinned") : Lang.S("置顶", "Pin");
             btnPin.ForeColor = TopMost ? Accent : TextSub;
             if (penguin != null) penguin.TopMost = TopMost;
+        }
+
+        // Applies the current Lang.En value to every text in the main window.
+        private void ApplyLanguage(bool save)
+        {
+            data.Language = Lang.En ? "en" : "zh";
+            tabNames = Lang.En ? TabNamesEn : TabNamesZh;
+            float tabSize = Lang.En ? 7.5F : 8.5F;
+            if (fTab != null) fTab.Dispose();
+            if (fTabBold != null) fTabBold.Dispose();
+            fTab = new Font("Microsoft YaHei UI", tabSize);
+            fTabBold = new Font("Microsoft YaHei UI", tabSize, FontStyle.Bold);
+            btnBack.Text = Lang.S("‹ 返回查歌结果", "‹ Back");
+            btnSearch.Text = Lang.S("查歌", "Search");
+            btnLive.Text = Lang.S("回到现场", "Live");
+            btnSettings.Text = Lang.S("设置", "Settings");
+            btnClose.Text = "✕";
+            btnSameStyle.Text = Lang.S("同曲风", "Style");
+            btnShuffle.Text = Lang.S("换一组", "More");
+            if (Lang.En)
+            {
+                btnBack.Size = new Size(88, 24);
+                btnSearch.Size = new Size(56, 24);
+                btnLive.Size = new Size(48, 24);
+                btnPin.Size = new Size(64, 24);
+                btnSettings.Size = new Size(62, 24);
+                btnClose.Size = new Size(44, 24);
+            }
+            else
+            {
+                btnBack.Size = new Size(118, 24);
+                btnSearch.Size = new Size(44, 24);
+                btnLive.Size = new Size(66, 24);
+                btnPin.Size = new Size(44, 24);
+                btnSettings.Size = new Size(44, 24);
+                btnClose.Size = new Size(44, 24);
+            }
+            BuildStyleMenu();
+            LayoutControls();
+            UpdateHeaderMode();
+            UpdatePin();
+            UpdateSameStyleButton();
+            UpdateNowPlaying();
+            if (inited)
+            {
+                RefreshList();
+                if (searchActive) UpdateSearch();
+                UpdateTip();
+            }
+            Invalidate(true);
+            if (save) data.SaveState();
         }
 
         public void SetThemeFromSettings(bool light)
@@ -851,7 +918,9 @@ namespace SeratoBuddy
 
         private void OpenSettings()
         {
-            using (SettingsForm sf = new SettingsForm(data, delegate(bool light) { ApplyTheme(light, true); }))
+            using (SettingsForm sf = new SettingsForm(data,
+                delegate(bool light) { ApplyTheme(light, true); },
+                delegate(bool en) { Lang.En = en; ApplyLanguage(true); }))
             {
                 sf.ShowDialog(this);
             }
@@ -863,7 +932,7 @@ namespace SeratoBuddy
 
         private void UpdateSameStyleButton()
         {
-            btnSameStyle.Text = "同曲风";
+            btnSameStyle.Text = Lang.S("同曲风", "Style");
             btnSameStyle.ForeColor = sameStyle ? Accent : TextSub;
         }
 
@@ -877,16 +946,20 @@ namespace SeratoBuddy
 
         private void BuildStyleMenu()
         {
+            if (styleMenu != null)
+            {
+                try { styleMenu.Dispose(); } catch { }
+            }
             styleMenu = new ContextMenuStrip();
             foreach (string st in Styles.All)
             {
                 string style = st;
-                ToolStripMenuItem mi = new ToolStripMenuItem(st);
+                ToolStripMenuItem mi = new ToolStripMenuItem(Lang.StyleName(st));
                 mi.Click += delegate { ApplyStyle(menuTrackId, style); };
                 styleMenu.Items.Add(mi);
             }
             styleMenu.Items.Add(new ToolStripSeparator());
-            ToolStripMenuItem auto = new ToolStripMenuItem("自动判断");
+            ToolStripMenuItem auto = new ToolStripMenuItem(Lang.S("自动判断", "Auto-detect"));
             auto.Click += delegate { ApplyStyle(menuTrackId, ""); };
             styleMenu.Items.Add(auto);
         }
@@ -951,7 +1024,7 @@ namespace SeratoBuddy
                 snap = data.Poll();
                 if (snap.Error.Length > 0)
                 {
-                    lblTip.Text = "读取 Serato 数据失败：" + snap.Error;
+                    lblTip.Text = Lang.S("读取 Serato 数据失败：", "Failed to read Serato data: ") + snap.Error;
                     return;
                 }
                 sessionPlayed = snap.SessionPlayed;
@@ -977,12 +1050,13 @@ namespace SeratoBuddy
                 }
                 else UpdateTip();
 
-                lblFooter.Text = "HOW 2 DJ · 已加载 " + data.Library.Count + " 首 · 左上角双击变企鹅 · 右键改曲风";
-                if (data.Library.Count == 0) lblFooter.Text = "HOW 2 DJ · 正在读取 Serato 曲库…";
+                lblFooter.Text = Lang.S("HOW 2 DJ · 已加载 " + data.Library.Count + " 首 · 左上角双击变企鹅 · 右键改曲风",
+                    data.Library.Count + " tracks · Double-click title for penguin · Right-click style");
+                if (data.Library.Count == 0) lblFooter.Text = Lang.S("HOW 2 DJ · 正在读取 Serato 曲库…", "HOW 2 DJ · Loading Serato library…");
             }
             catch (Exception ex)
             {
-                lblTip.Text = "出错：" + ex.Message;
+                lblTip.Text = Lang.S("出错：", "Error: ") + ex.Message;
             }
         }
 
@@ -991,10 +1065,10 @@ namespace SeratoBuddy
             Track t = BaseTrack();
             if (t == null)
             {
-                lblStatus.Text = "○ 未在播放";
+                lblStatus.Text = Lang.S("○ 未在播放", "○ Not playing");
                 lblStatus.ForeColor = TextSub;
-                lblTitle.Text = "等待播放…";
-                lblArtist.Text = "在 Serato 里播放一首歌后会自动显示";
+                lblTitle.Text = Lang.S("等待播放…", "Waiting for a track…");
+                lblArtist.Text = Lang.S("在 Serato 里播放一首歌后会自动显示", "Will appear once you play a track in Serato");
                 lblBpm.Text = "";
                 lblKey.Text = "";
                 lblStyle.Text = "";
@@ -1002,24 +1076,24 @@ namespace SeratoBuddy
             }
             if (selected != null)
             {
-                lblStatus.Text = "◉ 所选歌曲";
+                lblStatus.Text = Lang.S("◉ 所选歌曲", "◉ Selected track");
                 lblStatus.ForeColor = Accent;
             }
             else if (playing)
             {
-                lblStatus.Text = snap.PlayingDecks > 1 ? "● 双 Deck 混音中" : "● 正在播放";
+                lblStatus.Text = snap.PlayingDecks > 1 ? Lang.S("● 双 Deck 混音中", "● Both decks playing") : Lang.S("● 正在播放", "● Now playing");
                 lblStatus.ForeColor = Good;
             }
             else
             {
-                lblStatus.Text = "○ 上一次播放";
+                lblStatus.Text = Lang.S("○ 上一次播放", "○ Last played");
                 lblStatus.ForeColor = TextSub;
             }
             lblTitle.Text = t.Name;
             lblArtist.Text = t.Artist;
             lblBpm.Text = t.Bpm > 0 ? string.Format("{0:0.#} BPM", t.Bpm) : "";
             lblKey.Text = string.IsNullOrEmpty(t.Camelot) ? t.Key : t.Key + " · " + t.Camelot;
-            lblStyle.Text = "曲风：" + t.Style + "（右键可改）";
+            lblStyle.Text = Lang.S("曲风：", "Style: ") + Lang.StyleName(t.Style) + Lang.S("（右键可改）", " · right-click");
         }
 
         private void UpdateTip()
@@ -1027,7 +1101,8 @@ namespace SeratoBuddy
             Track b = BaseTrack();
             if (b == null)
             {
-                lblTip.Text = "打开 Serato 并播放歌曲后，这里会自动显示当前歌曲、BPM/调性和接歌建议。";
+                lblTip.Text = Lang.S("打开 Serato 并播放歌曲后，这里会自动显示当前歌曲、BPM/调性和接歌建议。",
+                    "Open Serato and play a track; the current song, BPM/key and cue suggestions will show here.");
                 return;
             }
             string ck = b.Id.ToString(System.Globalization.CultureInfo.InvariantCulture);
@@ -1038,11 +1113,13 @@ namespace SeratoBuddy
                 data.LastSec.TryGetValue(ck, out sec);
                 Track t;
                 string name = data.ById.TryGetValue(toAsset, out t) ? t.Name : ("#" + toAsset);
-                lblTip.Text = "上次接点：在这首歌 " + BuddyData.FormatSec((long)sec) + " 处接入了《" + name + "》。接歌点会随每次混音自动更新。";
+                lblTip.Text = Lang.S("上次接点：在这首歌 " + BuddyData.FormatSec((long)sec) + " 处接入了《" + name + "》。接歌点会随每次混音自动更新。",
+                    "Last cue: mixed into “" + name + "” at " + BuddyData.FormatSec((long)sec) + " on this track. Updates with each mix.");
             }
             else
             {
-                lblTip.Text = "还没有接歌记录。下一次接歌时，接歌位置会自动记在这里。";
+                lblTip.Text = Lang.S("还没有接歌记录。下一次接歌时，接歌位置会自动记在这里。",
+                    "No mix recorded yet — your next cue point will be saved here automatically.");
             }
         }
 
@@ -1055,7 +1132,7 @@ namespace SeratoBuddy
             {
                 recs.Clear();
                 occList.Clear();
-                emptyText = "正在等待 Serato 播放歌曲…";
+                emptyText = Lang.S("正在等待 Serato 播放歌曲…", "Waiting for Serato to play a track…");
                 content.Invalidate();
                 UpdateTip();
                 return;
@@ -1066,17 +1143,17 @@ namespace SeratoBuddy
                 occList = new List<Occurrence>(data.GetOccurrences(b.Id));
                 if (occList.Count == 0) occIndex = -1;
                 else if (occIndex < 0 || occIndex >= occList.Count) occIndex = occList.Count - 1;
-                emptyText = "这首歌还没有前后曲记录，接歌后这里会自动出现";
+                emptyText = Lang.S("这首歌还没有前后曲记录，接歌后这里会自动出现", "No previous/next records for this track yet — they'll appear after you mix.");
             }
             else
             {
                 occList.Clear();
                 int dtab = tabIndex - 1;
                 recs = data.Recommend(dtab, b, ref page, sessionPlayed, sameStyle, rowsVisible);
-                if (tabIndex == 1) emptyText = "这首歌还没有接歌记录，接歌后会自动记住";
-                else if (tabIndex == 2) emptyText = sameStyle ? "同曲风下暂无新歌" : "暂无新歌";
-                else if (tabIndex == 3) emptyText = sameStyle ? "同曲风下没有合适的下一首，可关闭“同曲风”查看全部" : "暂无推荐";
-                else emptyText = "暂无推荐";
+                if (tabIndex == 1) emptyText = Lang.S("这首歌还没有接歌记录，接歌后会自动记住", "No transition history for this track yet — it will be remembered after you mix.");
+                else if (tabIndex == 2) emptyText = sameStyle ? Lang.S("同曲风下暂无新歌", "No new tracks in this style") : Lang.S("暂无新歌", "No new tracks");
+                else if (tabIndex == 3) emptyText = sameStyle ? Lang.S("同曲风下没有合适的下一首，可关闭“同曲风”查看全部", "No good next track in this style — turn off “Style” to see all") : Lang.S("暂无推荐", "No recommendations");
+                else emptyText = Lang.S("暂无推荐", "No recommendations");
             }
             content.Invalidate();
             UpdateTip();
@@ -1163,14 +1240,15 @@ namespace SeratoBuddy
             Graphics g = e.Graphics;
             g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
             int x = 2;
-            for (int i = 0; i < TabNames.Length; i++)
+            int gap = Lang.En ? 8 : 10;
+            for (int i = 0; i < tabNames.Length; i++)
             {
                 Font f = (tabIndex == i) ? fTabBold : fTab;
-                Size sz = TextRenderer.MeasureText(g, TabNames[i], f);
+                Size sz = TextRenderer.MeasureText(g, tabNames[i], f);
                 tabRects[i] = new Rectangle(x, 5, sz.Width, 24);
                 Color c = (tabIndex == i) ? TextMain : TabInactive;
-                TextRenderer.DrawText(g, TabNames[i], f, new Point(x, 8), c);
-                x += sz.Width + 10;
+                TextRenderer.DrawText(g, tabNames[i], f, new Point(x, 8), c);
+                x += sz.Width + gap;
             }
             if (ulX < 0 || ulW <= 0)
             {
@@ -1183,7 +1261,7 @@ namespace SeratoBuddy
 
         private void TabsClick(object sender, MouseEventArgs e)
         {
-            for (int i = 0; i < TabNames.Length; i++)
+            for (int i = 0; i < tabNames.Length; i++)
             {
                 if (tabRects[i].Contains(e.Location))
                 {
@@ -1279,13 +1357,13 @@ namespace SeratoBuddy
 
             occEarlierRect = new Rectangle(content.Width - 184, 4, 88, 26);
             occLaterRect = new Rectangle(content.Width - 92, 4, 88, 26);
-            DrawPill(g, occEarlierRect, "‹ 更早一次", occIndex > 0);
-            DrawPill(g, occLaterRect, "更晚一次 ›", occIndex < occList.Count - 1);
+            DrawPill(g, occEarlierRect, Lang.S("‹ 更早一次", "‹ Earlier"), occIndex > 0);
+            DrawPill(g, occLaterRect, Lang.S("更晚一次 ›", "Later ›"), occIndex < occList.Count - 1);
 
             occPrevCard = new Rectangle(0, 40, content.Width, 78);
             occNextCard = new Rectangle(0, 124, content.Width, 78);
-            DrawOccRow(g, occPrevCard, "上一首", o.PrevId, hoverOcc == 1, "（无记录）");
-            DrawOccRow(g, occNextCard, "下一首", o.NextId, hoverOcc == 2, "（还没有下一首）");
+            DrawOccRow(g, occPrevCard, Lang.S("上一首", "Prev"), o.PrevId, hoverOcc == 1, Lang.S("（无记录）", "(no record)"));
+            DrawOccRow(g, occNextCard, Lang.S("下一首", "Next"), o.NextId, hoverOcc == 2, Lang.S("（还没有下一首）", "(no next track yet)"));
         }
 
         private void DrawPill(Graphics g, Rectangle r, string text, bool enabled)
@@ -1462,7 +1540,7 @@ namespace SeratoBuddy
             try
             {
                 Clipboard.SetText(text);
-                lblFooter.Text = "已复制：" + text;
+                lblFooter.Text = Lang.S("已复制：", "Copied: ") + text;
             }
             catch { }
         }
@@ -1473,7 +1551,7 @@ namespace SeratoBuddy
             Graphics g = e.Graphics;
             g.SmoothingMode = SmoothingMode.AntiAlias;
             g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
-            TextRenderer.DrawText(g, "查歌 · 输入歌名或歌手，回车选择第一首", fSub, new Point(10, 4), TextSub, TextFormatFlags.NoPrefix);
+            TextRenderer.DrawText(g, Lang.S("查歌 · 输入歌名或歌手，回车选择第一首", "Search · title or artist, Enter picks the first result"), fSub, new Point(10, 4), TextSub, TextFormatFlags.NoPrefix);
             for (int i = 0; i < searchRects.Length; i++) searchRects[i] = Rectangle.Empty;
             for (int i = 0; i < searchResults.Count && i < searchRects.Length; i++)
             {
@@ -1483,7 +1561,7 @@ namespace SeratoBuddy
             }
             if (searchResults.Count == 0)
             {
-                string msg = (txtSearch.Text == null || txtSearch.Text.Trim().Length == 0) ? "输入关键字开始搜索" : "没有找到匹配的歌曲";
+                string msg = (txtSearch.Text == null || txtSearch.Text.Trim().Length == 0) ? Lang.S("输入关键字开始搜索", "Type a keyword to search") : Lang.S("没有找到匹配的歌曲", "No matching tracks");
                 DrawCentered(g, msg, new Rectangle(0, 60, searchPanel.Width, searchPanel.Height - 60), fTip, TextSub);
             }
         }
@@ -1529,28 +1607,29 @@ namespace SeratoBuddy
     {
         private readonly BuddyData data;
         private readonly Action<bool> onTheme;
-        private Label lblTitle, lblDb, lblDbHint, lblTheme, lblState, lblStateHint;
+        private readonly Action<bool> onLanguage;
+        private Label lblTitle, lblDb, lblDbHint, lblTheme, lblLang, lblState, lblStateHint;
         private TextBox txtDb, txtState;
-        private RadioButton rbDark, rbLight;
+        private RadioButton rbDark, rbLight, rbZh, rbEn;
         private Button btnBrowse, btnDefault, btnOpenState, btnChangeState, btnDefaultState, btnAbout, btnClose;
         private bool loading;
 
-        public SettingsForm(BuddyData data, Action<bool> onTheme)
+        public SettingsForm(BuddyData data, Action<bool> onTheme, Action<bool> onLanguage)
         {
             this.data = data;
             this.onTheme = onTheme;
-            Text = "设置";
+            this.onLanguage = onLanguage;
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = false;
             MinimizeBox = false;
             ShowInTaskbar = false;
             StartPosition = FormStartPosition.CenterParent;
-            ClientSize = new Size(520, 436);
+            ClientSize = new Size(520, 492);
             Font = new Font("Microsoft YaHei UI", 9.5F);
 
             int x = 20, w = 480;
-            lblTitle = MakeLabel("HOW 2 DJ 设置", x, 14, 15F, true);
-            lblDb = MakeLabel("Serato 曲库位置", x, 58, 10F, true);
+            lblTitle = MakeLabel("", x, 14, 15F, true);
+            lblDb = MakeLabel("", x, 58, 10F, true);
             txtDb = new TextBox();
             txtDb.Location = new Point(x, 84);
             txtDb.Size = new Size(w, 26);
@@ -1561,14 +1640,15 @@ namespace SeratoBuddy
             lblDbHint.AutoSize = false;
             lblDbHint.Size = new Size(w, 18);
             lblDbHint.AutoEllipsis = true;
-            btnBrowse = MakeButton("更改…", x, 140, 100, 30);
-            btnDefault = MakeButton("恢复默认", x + 110, 140, 100, 30);
+            btnBrowse = MakeButton("", x, 140, 100, 30);
+            btnDefault = MakeButton("", x + 110, 140, 110, 30);
             btnBrowse.Click += delegate
             {
                 using (OpenFileDialog d = new OpenFileDialog())
                 {
-                    d.Title = "选择 Serato 曲库文件（master.sqlite）";
-                    d.Filter = "Serato 曲库 (master.sqlite)|master.sqlite|SQLite 数据库 (*.sqlite)|*.sqlite|所有文件 (*.*)|*.*";
+                    d.Title = Lang.S("选择 Serato 曲库文件（master.sqlite）", "Select the Serato library file (master.sqlite)");
+                    d.Filter = Lang.S("Serato 曲库 (master.sqlite)|master.sqlite|SQLite 数据库 (*.sqlite)|*.sqlite|所有文件 (*.*)|*.*",
+                        "Serato library (master.sqlite)|master.sqlite|SQLite database (*.sqlite)|*.sqlite|All files (*.*)|*.*");
                     try { d.InitialDirectory = Path.GetDirectoryName(data.DbPath); } catch { }
                     if (d.ShowDialog(this) == DialogResult.OK)
                     {
@@ -1583,11 +1663,10 @@ namespace SeratoBuddy
                 txtDb.Text = data.DbPath;
             };
 
-            lblTheme = MakeLabel("界面主题", x, 190, 10F, true);
+            lblTheme = MakeLabel("", x, 192, 10F, true);
             rbDark = new RadioButton();
-            rbDark.Text = "暗色";
             rbDark.AutoSize = true;
-            rbDark.Location = new Point(x, 216);
+            rbDark.Location = new Point(x, 218);
             rbDark.CheckedChanged += delegate
             {
                 if (loading || !rbDark.Checked) return;
@@ -1596,9 +1675,8 @@ namespace SeratoBuddy
             };
             Controls.Add(rbDark);
             rbLight = new RadioButton();
-            rbLight.Text = "亮色（奶油纸）";
             rbLight.AutoSize = true;
-            rbLight.Location = new Point(x + 90, 216);
+            rbLight.Location = new Point(x + 90, 218);
             rbLight.CheckedChanged += delegate
             {
                 if (loading || !rbLight.Checked) return;
@@ -1607,18 +1685,42 @@ namespace SeratoBuddy
             };
             Controls.Add(rbLight);
 
-            lblState = MakeLabel("接歌历史数据", x, 262, 10F, true);
+            lblLang = MakeLabel("", x, 258, 10F, true);
+            rbZh = new RadioButton();
+            rbZh.Text = "中文";
+            rbZh.AutoSize = true;
+            rbZh.Location = new Point(x, 284);
+            rbZh.CheckedChanged += delegate
+            {
+                if (loading || !rbZh.Checked) return;
+                onLanguage(false);
+                RefreshText();
+            };
+            Controls.Add(rbZh);
+            rbEn = new RadioButton();
+            rbEn.Text = "English";
+            rbEn.AutoSize = true;
+            rbEn.Location = new Point(x + 90, 284);
+            rbEn.CheckedChanged += delegate
+            {
+                if (loading || !rbEn.Checked) return;
+                onLanguage(true);
+                RefreshText();
+            };
+            Controls.Add(rbEn);
+
+            lblState = MakeLabel("", x, 324, 10F, true);
             txtState = new TextBox();
-            txtState.Location = new Point(x, 288);
+            txtState.Location = new Point(x, 350);
             txtState.Size = new Size(w, 26);
             txtState.ReadOnly = true;
             txtState.BorderStyle = BorderStyle.FixedSingle;
             Controls.Add(txtState);
-            lblStateHint = MakeLabel("接歌记忆、曲风修改和窗口设置都保存在这个 state.json 里", x, 318, 8.5F, false);
+            lblStateHint = MakeLabel("", x, 380, 8.5F, false);
             lblStateHint.AutoSize = false;
             lblStateHint.Size = new Size(w, 18);
             lblStateHint.AutoEllipsis = true;
-            btnOpenState = MakeButton("打开所在文件夹", x, 342, 130, 30);
+            btnOpenState = MakeButton("", x, 404, 130, 30);
             btnOpenState.Click += delegate
             {
                 try
@@ -1630,12 +1732,12 @@ namespace SeratoBuddy
                 }
                 catch { }
             };
-            btnChangeState = MakeButton("更改位置…", x + 140, 342, 100, 30);
+            btnChangeState = MakeButton("", x + 140, 404, 100, 30);
             btnChangeState.Click += delegate
             {
                 using (FolderBrowserDialog d = new FolderBrowserDialog())
                 {
-                    d.Description = "选择接歌历史数据（state.json）存放的文件夹";
+                    d.Description = Lang.S("选择接歌历史数据（state.json）存放的文件夹", "Choose a folder for the mix history data (state.json)");
                     d.ShowNewFolderButton = true;
                     try { d.SelectedPath = Path.GetDirectoryName(data.StatePath); } catch { }
                     if (d.ShowDialog(this) == DialogResult.OK)
@@ -1645,19 +1747,19 @@ namespace SeratoBuddy
                     }
                 }
             };
-            btnDefaultState = MakeButton("恢复默认", x + 250, 342, 100, 30);
+            btnDefaultState = MakeButton("", x + 250, 404, 100, 30);
             btnDefaultState.Click += delegate
             {
                 data.SetDataDir(null);
                 txtState.Text = data.StatePath;
             };
 
-            btnAbout = MakeButton("关于 HOW 2 DJ", x, 388, 150, 32);
+            btnAbout = MakeButton("", x, 450, 160, 32);
             btnAbout.Click += delegate
             {
                 using (AboutForm af = new AboutForm()) af.ShowDialog(this);
             };
-            btnClose = MakeButton("关闭", x + w - 96, 388, 96, 32);
+            btnClose = MakeButton("", x + w - 96, 450, 96, 32);
             btnClose.Click += delegate { Close(); };
             AcceptButton = btnClose;
             CancelButton = btnClose;
@@ -1665,11 +1767,57 @@ namespace SeratoBuddy
             loading = true;
             rbLight.Checked = data.LightTheme;
             rbDark.Checked = !data.LightTheme;
+            rbZh.Checked = !Lang.En;
+            rbEn.Checked = Lang.En;
             loading = false;
             txtDb.Text = data.DbPath;
-            lblDbHint.Text = "默认位置：" + data.DefaultDbPath;
             txtState.Text = data.StatePath;
+            RefreshText();
             RefreshTheme();
+        }
+
+        private void RefreshText()
+        {
+            Text = Lang.S("设置", "Settings");
+            lblTitle.Text = Lang.S("HOW 2 DJ 设置", "HOW 2 DJ Settings");
+            lblDb.Text = Lang.S("Serato 曲库位置", "Serato library location");
+            btnBrowse.Text = Lang.S("更改…", "Change…");
+            btnDefault.Text = Lang.S("恢复默认", "Restore default");
+            btnDefault.Location = new Point(130, 140);
+            btnDefault.Size = Lang.En ? new Size(140, 30) : new Size(110, 30);
+            lblDbHint.Text = Lang.S("默认位置：", "Default: ") + data.DefaultDbPath;
+            lblTheme.Text = Lang.S("界面主题", "Theme");
+            rbDark.Text = Lang.S("暗色", "Dark");
+            rbLight.Text = Lang.S("亮色（奶油纸）", "Light (cream)");
+            lblLang.Text = Lang.S("语言", "Language");
+            rbZh.Text = "中文";
+            rbEn.Text = "English";
+            lblState.Text = Lang.S("接歌历史数据", "Mix history data");
+            lblStateHint.Text = Lang.S("接歌记忆、曲风修改和窗口设置都保存在这个 state.json 里",
+                "Mix memory, style overrides and window settings are stored in this state.json");
+            btnOpenState.Text = Lang.S("打开所在文件夹", "Open folder");
+            btnChangeState.Text = Lang.S("更改位置…", "Change…");
+            btnDefaultState.Text = Lang.S("恢复默认", "Restore default");
+            btnAbout.Text = Lang.S("关于 HOW 2 DJ", "About HOW 2 DJ");
+            btnClose.Text = Lang.S("关闭", "Close");
+            if (Lang.En)
+            {
+                btnOpenState.Location = new Point(20, 404);
+                btnOpenState.Size = new Size(110, 30);
+                btnChangeState.Location = new Point(140, 404);
+                btnChangeState.Size = new Size(100, 30);
+                btnDefaultState.Location = new Point(250, 404);
+                btnDefaultState.Size = new Size(125, 30);
+            }
+            else
+            {
+                btnOpenState.Location = new Point(20, 404);
+                btnOpenState.Size = new Size(130, 30);
+                btnChangeState.Location = new Point(160, 404);
+                btnChangeState.Size = new Size(100, 30);
+                btnDefaultState.Location = new Point(270, 404);
+                btnDefaultState.Size = new Size(100, 30);
+            }
         }
 
         private Label MakeLabel(string text, int x, int y, float size, bool bold)
@@ -1709,6 +1857,7 @@ namespace SeratoBuddy
             lblTitle.ForeColor = BuddyForm.TextMain;
             lblDb.ForeColor = BuddyForm.TextMain;
             lblTheme.ForeColor = BuddyForm.TextMain;
+            lblLang.ForeColor = BuddyForm.TextMain;
             lblState.ForeColor = BuddyForm.TextMain;
             lblDbHint.ForeColor = BuddyForm.TextSub;
             lblStateHint.ForeColor = BuddyForm.TextSub;
@@ -1716,10 +1865,12 @@ namespace SeratoBuddy
             txtDb.ForeColor = BuddyForm.TextMain;
             txtState.BackColor = BuddyForm.CardBg;
             txtState.ForeColor = BuddyForm.TextMain;
-            rbDark.ForeColor = BuddyForm.TextMain;
-            rbLight.ForeColor = BuddyForm.TextMain;
-            rbDark.BackColor = BuddyForm.Bg;
-            rbLight.BackColor = BuddyForm.Bg;
+            RadioButton[] radios = { rbDark, rbLight, rbZh, rbEn };
+            foreach (RadioButton r in radios)
+            {
+                r.ForeColor = BuddyForm.TextMain;
+                r.BackColor = BuddyForm.Bg;
+            }
             Button[] btns = { btnBrowse, btnDefault, btnOpenState, btnChangeState, btnDefaultState, btnAbout, btnClose };
             foreach (Button b in btns)
             {
@@ -1738,7 +1889,7 @@ namespace SeratoBuddy
 
         public AboutForm()
         {
-            Text = "关于 HOW 2 DJ";
+            Text = Lang.S("关于 HOW 2 DJ", "About HOW 2 DJ");
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = false;
             MinimizeBox = false;
@@ -1785,7 +1936,7 @@ namespace SeratoBuddy
             Controls.Add(t);
 
             Label sub = new Label();
-            sub.Text = "HOW 2 DJ接歌助手";
+            sub.Text = Lang.S("HOW 2 DJ接歌助手", "HOW 2 DJ Companion");
             sub.Font = new Font("Microsoft YaHei UI", 9F);
             sub.ForeColor = BuddyForm.TextSub;
             sub.AutoSize = false;
@@ -1795,7 +1946,7 @@ namespace SeratoBuddy
             Controls.Add(sub);
 
             Label maker = new Label();
-            maker.Text = "制作人：阿伟";
+            maker.Text = Lang.S("制作人：阿伟", "Created by: 阿伟");
             maker.Font = new Font("Microsoft YaHei UI", 10.5F);
             maker.ForeColor = BuddyForm.TextMain;
             maker.AutoSize = false;
@@ -1805,7 +1956,7 @@ namespace SeratoBuddy
             Controls.Add(maker);
 
             Label feedback = new Label();
-            feedback.Text = "问题反馈：weijun8421";
+            feedback.Text = Lang.S("问题反馈：weijun8421", "Feedback: weijun8421");
             feedback.Font = new Font("Microsoft YaHei UI", 10.5F);
             feedback.ForeColor = BuddyForm.TextMain;
             feedback.AutoSize = false;
@@ -1815,7 +1966,7 @@ namespace SeratoBuddy
             Controls.Add(feedback);
 
             Button close = new Button();
-            close.Text = "关闭";
+            close.Text = Lang.S("关闭", "Close");
             close.Location = new Point(135, 352);
             close.Size = new Size(90, 32);
             close.FlatStyle = FlatStyle.Flat;
@@ -1919,7 +2070,7 @@ namespace SeratoBuddy
                 if (h != null) h(this, EventArgs.Empty);
             };
             toolTip = new ToolTip();
-            toolTip.SetToolTip(this, "双击展开 HOW 2 DJ · 按住可拖动");
+            toolTip.SetToolTip(this, Lang.S("双击展开 HOW 2 DJ · 按住可拖动", "Double-click to expand · Drag to move"));
         }
 
         protected override CreateParams CreateParams
@@ -1934,6 +2085,8 @@ namespace SeratoBuddy
 
         public void FadeIn()
         {
+            if (toolTip != null)
+                toolTip.SetToolTip(this, Lang.S("双击展开 HOW 2 DJ · 按住可拖动", "Double-click to expand · Drag to move"));
             alpha = 0;
             Render();
             if (fadeTimer == null)
