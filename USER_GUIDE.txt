@@ -1,0 +1,54 @@
+HOW 2 DJ v1.0 — User Guide
+===========================
+
+1. Before you start
+- Windows 10 / 11 (64-bit).
+- Serato DJ Lite or Serato DJ Pro installed and opened at least once so it has created a library.
+- If Windows asks for .NET Framework 4.8, install it first (normally included with Windows 10/11).
+- No installer and no plugin; HOW 2 DJ never modifies your Serato library.
+
+2. Get started
+1. Open Serato DJ (Lite or Pro).
+2. Double-click HOW2DJ.exe to launch the widget (putting it on the Desktop works well).
+3. Play a track in Serato; the widget shows the current song automatically.
+4. Tabs at the top:
+   - Prev/Next: what was played before and after this track last time
+   - Frequent: tracks that often follow this one
+   - New / Next: suggestions ranked by BPM, key and your mixing habits
+   - Long Ago: tracks you haven't played in a while
+5. Right-click a track to change its style; double-click a track to copy "Artist - Title".
+
+3. Search
+Click "Search" at the top and type a title, artist or album. Click a result (or press Enter for the first result).
+From a selected track you can go "Live" or go back to the search results.
+
+4. Handy controls
+- Double-click "HOW 2 DJ" at the top-left: collapse into a desktop penguin.
+- Double-click the penguin to expand; drag it to move.
+- Drag window edges / corners to resize.
+- "Pin": keep the widget above other windows.
+- Right-click the style text or a track: set the style manually.
+- "More": show the next group of recommendations.
+
+5. Settings
+Click "Settings" at the top:
+- Serato library location: auto-detected by default; pick master.sqlite manually if needed
+- Theme: Dark / Light (cream)
+- Language: 中文 / English
+- Mix history data: view or change the folder for state.json
+- About: version and contact details
+
+6. Where data is stored
+- Serato library (read-only): %LOCALAPPDATA%\Serato\Library\master.sqlite
+- HOW 2 DJ data: %LOCALAPPDATA%\SeratoBuddy\state.json
+  (mix memory, style overrides, window position, theme and language live here; the folder can be changed in Settings)
+
+7. Troubleshooting
+- Empty list? Make sure Serato has been opened and a track played, or check the library path in Settings.
+- No cover? If audio files moved or have no embedded cover, a placeholder note is shown; suggestions still work.
+- Does it work with Pro? Yes. Serato DJ Pro and Lite share the same library.
+- Does it use the network? No; it only reads local data.
+
+8. Feedback
+WeChat: weijun8421
+Email: 2696469471@qq.com

@@ -9,6 +9,13 @@ using System.IO;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
+[assembly: System.Reflection.AssemblyTitle("HOW 2 DJ")]
+[assembly: System.Reflection.AssemblyProduct("HOW 2 DJ")]
+[assembly: System.Reflection.AssemblyDescription("Serato DJ companion widget")]
+[assembly: System.Reflection.AssemblyVersion("1.0.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("1.0.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersion("1.0")]
+
 namespace SeratoBuddy
 {
     class SmoothPanel : Panel
@@ -1945,29 +1952,49 @@ namespace SeratoBuddy
             sub.TextAlign = ContentAlignment.MiddleCenter;
             Controls.Add(sub);
 
+            Label version = new Label();
+            version.Text = Lang.S("版本 1.0", "Version 1.0");
+            version.Font = new Font("Microsoft YaHei UI", 9.5F, FontStyle.Bold);
+            version.ForeColor = BuddyForm.Accent;
+            version.AutoSize = false;
+            version.Size = new Size(320, 22);
+            version.Location = new Point(20, 216);
+            version.TextAlign = ContentAlignment.MiddleCenter;
+            Controls.Add(version);
+
             Label maker = new Label();
             maker.Text = Lang.S("制作人：阿伟", "Created by: 阿伟");
             maker.Font = new Font("Microsoft YaHei UI", 10.5F);
             maker.ForeColor = BuddyForm.TextMain;
             maker.AutoSize = false;
             maker.Size = new Size(320, 26);
-            maker.Location = new Point(20, 240);
+            maker.Location = new Point(20, 250);
             maker.TextAlign = ContentAlignment.MiddleCenter;
             Controls.Add(maker);
 
-            Label feedback = new Label();
-            feedback.Text = Lang.S("问题反馈：weijun8421", "Feedback: weijun8421");
-            feedback.Font = new Font("Microsoft YaHei UI", 10.5F);
-            feedback.ForeColor = BuddyForm.TextMain;
-            feedback.AutoSize = false;
-            feedback.Size = new Size(320, 26);
-            feedback.Location = new Point(20, 270);
-            feedback.TextAlign = ContentAlignment.MiddleCenter;
-            Controls.Add(feedback);
+            Label wechat = new Label();
+            wechat.Text = Lang.S("WeChat：weijun8421", "WeChat: weijun8421");
+            wechat.Font = new Font("Microsoft YaHei UI", 10.5F);
+            wechat.ForeColor = BuddyForm.TextMain;
+            wechat.AutoSize = false;
+            wechat.Size = new Size(320, 26);
+            wechat.Location = new Point(20, 282);
+            wechat.TextAlign = ContentAlignment.MiddleCenter;
+            Controls.Add(wechat);
+
+            Label email = new Label();
+            email.Text = Lang.S("Email：2696469471@qq.com", "Email: 2696469471@qq.com");
+            email.Font = new Font("Microsoft YaHei UI", 10.5F);
+            email.ForeColor = BuddyForm.TextMain;
+            email.AutoSize = false;
+            email.Size = new Size(320, 26);
+            email.Location = new Point(20, 312);
+            email.TextAlign = ContentAlignment.MiddleCenter;
+            Controls.Add(email);
 
             Button close = new Button();
             close.Text = Lang.S("关闭", "Close");
-            close.Location = new Point(135, 352);
+            close.Location = new Point(135, 356);
             close.Size = new Size(90, 32);
             close.FlatStyle = FlatStyle.Flat;
             close.FlatAppearance.BorderSize = 1;
