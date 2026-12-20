@@ -4,7 +4,7 @@
 
 # HOW 2 DJ
 
-**A companion widget for Serato DJ · desktop floating window**
+**A companion widget for Serato DJ / Rekordbox · desktop floating window**
 
 Next track? Take a quick look.
 
@@ -13,25 +13,35 @@ Next track? Take a quick look.
 ![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-0078D4)
 ![.NET](https://img.shields.io/badge/.NET-Framework%204.8-512BD4)
 ![Serato](https://img.shields.io/badge/Serato%20DJ-Lite%20%2F%20Pro-FF7644)
+![Rekordbox](https://img.shields.io/badge/Rekordbox-6%20%2F%207-0066CC)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
 </div>
 
 ![HOW 2 DJ promo overview](docs/promo/en/00-overview.png)
 
+## v1.1 update
+
+![HOW 2 DJ v1.1: Serato / Rekordbox dual source](docs/promo/07-v1.1-rekordbox.png)
+
+- Added **Rekordbox 6 / 7** support: library reading, live deck detection, previous/next and frequent transitions.
+- Choose **Auto / Serato / Rekordbox** in Settings, or change the library path manually.
+- Rekordbox now keeps a local transition fallback, so previous/next updates even in **EXPORT mode**.
+- Previous / next prefers the latest complete occurrence; live tracking updates in about 0.7 seconds.
+
 ## What is it
 
-HOW 2 DJ is a standalone floating window for Windows — **not a Serato plugin**. It reads Serato DJ's local library and history database (`master.sqlite`) and shows the current track, past transitions and next-track suggestions while you play.
+HOW 2 DJ is a standalone floating window for Windows — **not a plugin**, and no extra library needs to be installed. It supports **Serato DJ Lite / Pro** and **Rekordbox 6 / 7**, showing the current track, past transitions and next-track suggestions while you play.
 
-No plugin to install, no library to import, and no changes to your Serato files. Works with both **Serato DJ Lite and Serato DJ Pro** on Windows 10/11 x64.
+Serato data is read from `master.sqlite`; Rekordbox data is read from `master.db` (SQLCipher-encrypted, opened read-only through Rekordbox's own `sqlite3.dll`). Live "now playing" for Rekordbox comes from the Rekordbox window's accessibility tree. Both databases are opened read-only. Windows 10/11 x64.
 
 ## Features
 
-- **Now playing**: detects the current (or last) track automatically, with cover art, BPM, key and style; works with two decks.
-- **Previous / next**: finds what was played before and after a given track in Serato's history, with older/later occurrence navigation.
+- **Now playing**: detects the current (or last) track automatically, with cover art, BPM, key and style; works with two decks, for both Serato and Rekordbox.
+- **Previous / next**: finds what was played before and after a given track in Serato / Rekordbox history, with older/later occurrence navigation.
 - **Frequent transitions**: tracks that usually follow this one, with the transition count.
 - **New tracks**: recently added library tracks, optionally filtered by style.
-- **Next track**: ranked by BPM closeness, Camelot key compatibility and your own transition habits.
+- **Next track**: ranked by BPM closeness (same-range tempos before half/double-time matches), Camelot key compatibility and your own transition habits.
 - **Long time no play**: tracks you haven't played in a while.
 - **Search**: search by title, artist or album and press Enter; return to the live set or go back to search results.
 - **Mix memory**: remembers when you mixed into the next track and shows the last cue-in point.
@@ -39,7 +49,8 @@ No plugin to install, no library to import, and no changes to your Serato files.
 - **Desktop penguin**: double-click “HOW 2 DJ” at the top-left to collapse the window into a 92×92 round penguin; double-click the penguin to expand, drag to move.
 - **Two themes**: dark and cream-paper light theme, remembered between sessions.
 - **Chinese / English**: switch the interface language in Settings → Language; both screenshots and promo cards come in two languages.
-- **Settings**: change the Serato library path, change where the history/settings file is stored, switch themes, switch language, open About.
+- **Source**: auto-detects the running app, or pick Serato / Rekordbox manually in Settings; the library path can also be changed.
+- **Settings**: switch the data source, change the library path, change where the history/settings file is stored, switch themes, switch language, open About.
 - **Window**: borderless rounded window, resize from edges/corners, remembered position and size, optional always-on-top.
 
 ## Screenshots
@@ -56,29 +67,39 @@ Chinese screenshots are in [`docs/images/`](docs/images/) and [`README.md`](READ
 
 ## Quick start
 
-1. Open Serato DJ Lite or Serato DJ Pro once so a library and history exist.
+1. Open Serato DJ Lite / Pro or Rekordbox 6 / 7 once so a library exists.
 2. Download and double-click [`release/HOW2DJ.exe`](release/HOW2DJ.exe) (no installer).
-3. Play a track in Serato; the widget follows automatically.
+3. Play a track in the app; the widget follows automatically. The app picks the running app in the background; if both are open, choose **Settings → Source** manually.
 
 **Requirements**
 
 - Windows 10/11 x64
 - .NET Framework 4.8 (included with Windows 10/11)
-- A Serato DJ library file, `master.sqlite`
+- A Serato DJ library file (`master.sqlite`) **or** a Rekordbox 6/7 library (`master.db`)
 
-On first launch the app looks for `%LOCALAPPDATA%\Serato\Library\master.sqlite` automatically. If it isn't found or you want another library, use **Settings → Serato library location → Change…**. Serato DJ Pro and Lite share the same library for the same Windows user.
+On first launch the app looks for `%LOCALAPPDATA%\Serato\Library\master.sqlite` automatically. If it isn't found or you want another library, use **Settings → Library location → Change…**. Serato DJ Pro and Lite share the same library for the same Windows user.
+
+Rekordbox's library lives at `%APPDATA%\Pioneer\rekordbox\master.db` (the actual path is read from `options.json`). Live playback data comes from the Rekordbox window, so Rekordbox needs to be running. The library list only includes tracks imported into the Rekordbox collection; files merely browsed in a folder are not part of it.
+
+Rekordbox writes a played track to `djmdHistory` / `djmdSongHistory` only after it has been loaded for about 60 seconds, and tracks played from a FOLDER are not written. That means **Previous / next** and **Frequent transitions** may appear with a delay and have no exact cue-in time. The live now-playing track is read from the UI and is not subject to this delay.
+
+Rekordbox also does not write HISTORY at all in **EXPORT mode**. HOW 2 DJ therefore keeps locally observed track transitions as a fallback: Previous / next, Frequent transitions and the last cue point update immediately from what the app sees; once the official HISTORY arrives, the app uses it and de-duplicates the local entries.
+
+Internally Serato and Rekordbox history are maintained separately: Serato reads only its own `history_entry`; Rekordbox reads `djmdHistory` plus its own locally observed sequence. Switching sources does not overwrite the other source's history, so library IDs and records are never mixed.
 
 ## Where data is stored
 
 | Item | Default location | Notes |
 |---|---|---|
 | Serato library | `%LOCALAPPDATA%\Serato\Library\master.sqlite` | Auto-detected; the app only **reads** it |
+| Rekordbox library | `%APPDATA%\Pioneer\rekordbox\master.db` (actual path from `options.json`) | SQLCipher-encrypted; opened read-only through Rekordbox's own `sqlite3.dll` |
+| Rekordbox settings/mappings | `%APPDATA%\Pioneer\rekordbox6\` | Only used for locating data; never modified |
 | Mix history / settings | `%LOCALAPPDATA%\SeratoBuddy\state.json` | Mix memory, style overrides, window position/size, theme, library path |
 | Cover art | Not stored | Read from embedded ID3v2 `APIC` / FLAC `PICTURE` data |
 
 You can move `state.json` to another folder via **Settings → Mix history data → Change location…**. A `location.txt` in the original folder remembers the new location; click “Restore default” to move it back.
 
-The app has no network features and uploads nothing. Your Serato database is opened read-only.
+The app has no network features and uploads nothing. Both Serato and Rekordbox databases are opened read-only. Rekordbox live detection relies on its accessibility tree — this is an unofficial integration and may need updating if Rekordbox changes its UI structure.
 
 ## Build from source
 
@@ -97,6 +118,7 @@ The build produces `HOW2DJ.exe`.
 HOW2DJ/
 ├─ BuddyCore.cs       data layer: Serato DB/history, recommendations, cover art, search, state
 ├─ BuddyApp.cs        UI layer: floating window, previous/next, search, penguin mode, themes
+├─ BuddyRekordbox.cs  Rekordbox integration: SQLCipher reader and live deck detection
 ├─ penguin.jpg        penguin image (embedded into the exe at build time)
 ├─ app.ico            application icon
 ├─ build.ps1          build script
@@ -114,9 +136,11 @@ HOW2DJ/
 
 ## Notes & limitations
 
-- This is an unofficial project and is not affiliated with Serato. Serato and Serato DJ are trademarks of Serato.
+- This is an unofficial project and is not affiliated with Serato or AlphaTheta / Pioneer DJ. Serato, Serato DJ and rekordbox are trademarks of their respective owners.
 - Only the newer `master.sqlite` library format is supported (Serato DJ 4.x/5.x and current Lite). Very old Serato DJ Pro 3.x used `_Serato_\database V2` and is not supported.
+- Rekordbox 6 / 7 is supported (validated with 7.3.0). `master.db` is encrypted with SQLCipher, so the app relies on the `sqlite3.dll` installed with Rekordbox; without Rekordbox installed, its library cannot be read.
 - The previous/next order is derived approximately from `history_entry.end_time`; transitions observed live are more accurate.
+- For Rekordbox, Previous/next and Frequent transitions are derived from the HISTORY order, without exact cue-in times; live now-playing requires the Rekordbox window to be accessible.
 - Style is classified by local rules: manual override > file `genre` tag > built-in artist map > default Hip-Hop/Rap. This is not audio analysis or AI.
 - Windows only. The app polls the database once per second and refreshes the list only when the track or data changes.
 - Audio paths are resolved from the drive records in the database. If files are moved or drive letters change, a placeholder note may be shown, but recommendations still work.
@@ -130,11 +154,11 @@ HOW2DJ/
 | <img src="docs/promo/en/03-recommend.png" width="300"> | <img src="docs/promo/en/04-search.png" width="300"> |
 | <img src="docs/promo/en/05-theme-penguin.png" width="300"> | <img src="docs/promo/en/06-how-to.png" width="300"> |
 
-Six English 1080×1350 cards plus an overview are in [`docs/promo/en/`](docs/promo/en/); the Chinese versions are in [`docs/promo/`](docs/promo/). Ready-to-use titles, body copy and tags are in [`docs/PROMO_COPY.md`](docs/PROMO_COPY.md).
+Six English 1080×1350 cards plus an overview are in [`docs/promo/en/`](docs/promo/en/). The Chinese versions, including the v1.1 Rekordbox update card ([`07-v1.1-rekordbox.png`](docs/promo/07-v1.1-rekordbox.png)), are in [`docs/promo/`](docs/promo/). Ready-to-use titles, body copy and tags are in [`docs/PROMO_COPY.md`](docs/PROMO_COPY.md).
 
 ## Credits & feedback
 
-- Maker: **阿伟**
+- Producer: **阿伟**
 - Feedback: **weijun8421**
 
 ## License

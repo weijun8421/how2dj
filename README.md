@@ -4,7 +4,7 @@
 
 # HOW 2 DJ
 
-**Serato DJ 接歌助手 · 桌面悬浮小窗**
+**Serato DJ / Rekordbox 接歌助手 · 桌面悬浮小窗**
 
 下一首接什么？先看一眼。
 
@@ -13,25 +13,35 @@
 ![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-0078D4)
 ![.NET](https://img.shields.io/badge/.NET-Framework%204.8-512BD4)
 ![Serato](https://img.shields.io/badge/Serato%20DJ-Lite%20%2F%20Pro-FF7644)
+![Rekordbox](https://img.shields.io/badge/Rekordbox-6%20%2F%207-0066CC)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
 </div>
 
 ![HOW 2 DJ 宣传总览](docs/promo/00-overview.png)
 
+## v1.1 更新
+
+![HOW 2 DJ v1.1：Serato / Rekordbox 双数据源](docs/promo/07-v1.1-rekordbox.png)
+
+- 新增 **Rekordbox 6 / 7** 支持：曲库读取、实时 Deck 识别、前后曲和常接歌曲。
+- 设置里可选择 **自动检测 / Serato / Rekordbox**，也可手动修改曲库位置。
+- Rekordbox 增加本地补充接歌记录，**EXPORT 模式**下也能先看到前后曲。
+- 前后曲默认优先显示完整记录，实时跟随约 0.7 秒。
+
 ## 这是什么
 
-HOW 2 DJ 是一个独立的 Windows 桌面悬浮小窗，**不是 Serato 插件**。它直接读取本机 Serato DJ 的曲库与历史数据库（`master.sqlite`），在你打歌时自动显示当前歌曲、接歌历史和下一首建议。
+HOW 2 DJ 是一个独立的 Windows 桌面悬浮小窗，**不是插件**，不需要额外安装曲库。它支持 **Serato DJ Lite / Pro** 和 **Rekordbox 6 / 7**，在你打歌时自动显示当前歌曲、接歌历史和下一首建议。
 
-不用装插件、不用导入曲库、不修改 Serato 的文件。**Serato DJ Lite 和 Serato DJ Pro 通用**，Windows 10/11 x64。
+Serato 数据来自本机 `master.sqlite`；Rekordbox 数据来自 `master.db`（SQLCipher 加密，程序通过 Rekordbox 自带的 `sqlite3.dll` 只读访问），当前播放状态从 Rekordbox 的界面无障碍树实时读取。**两个软件都只读，不修改原数据**。Windows 10/11 x64。
 
 ## 功能
 
-- **当前歌曲**：自动识别正在播放（或上一次播放）的歌曲，显示封面、BPM、调性、曲风；支持双 Deck。
+- **当前歌曲**：自动识别正在播放（或上一次播放）的歌曲，显示封面、BPM、调性、曲风；支持双 Deck。Serato 和 Rekordbox 都支持。
 - **前后曲**：从历史里找出这首歌上一次的“上一首 / 下一首”分别是谁，可以切换更早 / 更晚一次。
 - **常接歌曲**：这首歌以前常接在哪些歌后面，显示接过次数。
 - **新歌**：曲库里新加入的歌，可配合“同曲风”过滤。
-- **下一首**：按 BPM 接近度、Camelot 同调兼容和历史接歌习惯综合排序。
+- **下一首**：按 BPM 接近度（同速曲优先于半速/倍速兼容曲）、Camelot 同调兼容和历史接歌习惯综合排序。
 - **久未播放**：很久没有放过的歌。
 - **查歌**：输入歌名 / 歌手 / 专辑，回车选中；选中后可以回到现场或返回查歌结果。
 - **接歌记忆**：自动记录每次接歌的时间点，下次在底部显示“上次接点”。
@@ -39,7 +49,8 @@ HOW 2 DJ 是一个独立的 Windows 桌面悬浮小窗，**不是 Serato 插件*
 - **桌面企鹅**：双击左上角 “HOW 2 DJ” 收起成 92×92 的圆形企鹅；双击企鹅展开，按住可拖动。
 - **双主题**：暗色 / 奶油纸（浅色），一键切换并记住。
 - **中文 / English**：界面支持中英文切换（设置 → 语言 / Language），同时提供两套截图和宣传图。
-- **设置**：更改 Serato 曲库位置、更改接歌历史数据保存位置、切换主题、切换语言、打开关于。
+- **数据源**：自动检测正在运行的软件（也可在设置里手动选 Serato / Rekordbox）；曲库位置可手动更改。
+- **设置**：切换数据源、更改曲库位置、更改接歌历史数据保存位置、切换主题、切换语言、打开关于。
 - **窗口**：无边框圆角、可拖边/拖角缩放、记住位置与大小、可置顶。
 
 ## 界面
@@ -56,29 +67,39 @@ HOW 2 DJ 是一个独立的 Windows 桌面悬浮小窗，**不是 Serato 插件*
 
 ## 快速开始
 
-1. 启动 Serato DJ Lite 或 Serato DJ Pro，让曲库 / 历史至少生成过一次。
+1. 启动 Serato DJ Lite / Pro 或 Rekordbox 6 / 7，并让曲库至少生成过一次。
 2. 下载并双击 [`release/HOW2DJ.exe`](release/HOW2DJ.exe)（免安装）。
-3. 在 Serato 里播放歌曲，小窗会自动跟上。
+3. 在对应软件里播放歌曲，小窗会自动跟上。程序会在后台自动选择正在运行的软件；如果两个都开着，请到 **设置 → 数据源** 手动选择。
 
 **系统要求**
 
 - Windows 10/11 x64
 - .NET Framework 4.8（Win10/11 系统自带）
-- 本机有 Serato DJ 的曲库文件 `master.sqlite`
+- 本机有 Serato DJ 的曲库文件 `master.sqlite`，**或** Rekordbox 6/7 的曲库文件 `master.db`
 
-首次运行会自动检测 `%LOCALAPPDATA%\Serato\Library\master.sqlite`。如果没找到或想换一个库，在 **设置 → Serato 曲库位置 → 更改…** 里选择；Pro 和 Lite 装在同一台电脑、同一个 Windows 用户下时用的是同一个曲库。
+首次运行会自动检测 `%LOCALAPPDATA%\Serato\Library\master.sqlite`。如果没找到或想换一个库，在 **设置 → 曲库位置 → 更改…** 里选择；Pro 和 Lite 装在同一台电脑、同一个 Windows 用户下时用的是同一个曲库。
+
+Rekordbox 的曲库默认在 `%APPDATA%\Pioneer\rekordbox\master.db`（会在 `options.json` 里读取实际路径）。程序的 Rekordbox 实时播放信息来自 Rekordbox 窗口，因此 Rekordbox 需要保持运行；曲库列表只包含已经导入 Rekordbox collection 的曲目，仅仅在文件夹浏览里看到的文件不会出现在曲库中。
+
+Rekordbox 的播放历史规则和 Serato 不同：曲目加载后约 60 秒才会写入 `djmdHistory` / `djmdSongHistory`，所以“前后曲”和“常接歌曲”可能延迟出现；从 FOLDER 播放的未分析曲目不会写入历史。当前正在播放的歌曲由界面实时读取，不受这个 60 秒限制。
+
+另外，Rekordbox 在 **EXPORT 模式**下本身不会写 HISTORY。为此 HOW 2 DJ 会把实时观察到的切歌顺序作为本地补充记录：即使 Rekordbox 没写 HISTORY，“前后曲 / 常接歌曲 / 上次接点”也会先更新；等官方 HISTORY 写入后再以官方数据为准并去重。
+
+内部实现上 Serato 和 Rekordbox 的历史是分开维护的：Serato 只解析自己的 `history_entry`；Rekordbox 解析 `djmdHistory` 并叠加自己的本地观察序列。切换数据源时两套历史互不覆盖，避免不同曲库的 ID 和记录混在一起。
 
 ## 数据保存在哪里
 
 | 内容 | 默认位置 | 说明 |
 |---|---|---|
 | Serato 曲库 | `%LOCALAPPDATA%\Serato\Library\master.sqlite` | 自动检测；程序**只读**，不改动 |
+| Rekordbox 曲库 | `%APPDATA%\Pioneer\rekordbox\master.db`（实际路径读取 `options.json`） | SQLCipher 加密；程序通过 Rekordbox 自带 `sqlite3.dll` 只读 |
+| Rekordbox 设置/映射 | `%APPDATA%\Pioneer\rekordbox6\` | 仅用于定位；程序不修改 |
 | 接歌历史 / 设置 | `%LOCALAPPDATA%\SeratoBuddy\state.json` | 接歌记忆、曲风修改、窗口位置大小、主题、曲库路径 |
 | 曲目封面 | 不单独保存 | 从 MP3 的 ID3v2 `APIC` / FLAC `PICTURE` 内嵌数据读取 |
 
 `state.json` 可以在 **设置 → 接歌历史数据 → 更改位置…** 里改到别的文件夹；原默认目录会留一个 `location.txt` 记住新位置，点“恢复默认”即可迁回。
 
-程序不联网、不上传数据；对 Serato 数据库只读。
+程序不联网、不上传数据；对 Serato / Rekordbox 数据库只读。Rekordbox 的实时读取依赖其界面无障碍信息，属于非官方适配；如果未来 Rekordbox 改动界面结构，可能需要同步更新。
 
 ## 从源码编译
 
@@ -95,7 +116,8 @@ powershell -ExecutionPolicy Bypass -File .\make-icon.ps1   # 可选：从 pengui
 
 ```text
 HOW2DJ/
-├─ BuddyCore.cs       数据层：读 Serato 曲库/历史、推荐算法、封面、搜索、状态
+├─ BuddyCore.cs       数据层：读 Serato / Rekordbox 曲库/历史、推荐算法、封面、搜索、状态
+├─ BuddyRekordbox.cs  Rekordbox 适配：SQLCipher 读取、实时 Deck 识别
 ├─ BuddyApp.cs        界面层：悬浮窗、前后曲、查歌、企鹅模式、主题等
 ├─ penguin.jpg        企鹅图（编译时嵌入 exe）
 ├─ app.ico            程序图标
@@ -114,9 +136,11 @@ HOW2DJ/
 
 ## 说明与限制
 
-- 本项目是非官方工具，与 Serato 无关联；Serato、Serato DJ 是 Serato 的商标。
+- 本项目是非官方工具，与 Serato、AlphaTheta / Pioneer DJ 均无关联；Serato、Serato DJ、rekordbox 是其各自权利人的商标。
 - 只支持新版 `master.sqlite` 曲库（Serato DJ 4.x/5.x 及新版 Lite）。很旧的 Serato DJ Pro 3.x 使用 `_Serato_\database V2`，不支持。
+- Rekordbox 支持 6 / 7（当前验证版本 7.3.0）。`master.db` 使用 SQLCipher 加密，程序依赖本机安装的 Rekordbox 自带的 `sqlite3.dll`；只装了 HOW 2 DJ 而没有装 Rekordbox 时无法读取 Rekordbox 曲库。
 - “前后曲”的顺序根据历史记录里的 `end_time` 近似推导；实时观察到的接歌点更准确。
+- Rekordbox 的“前后曲 / 常接歌曲”来自 HISTORY 顺序，没有精确接歌点时间；实时播放歌曲由界面读取，如果 Rekordbox 窗口被某些方式隐藏，可能无法解析。
 - 曲风是本地规则判断：手动修改 > 文件 `genre` 标签 > 内置艺人对照表 > 默认 Hip-Hop/Rap；不是音频识别，也没有接入 AI。
 - 仅支持 Windows；程序每 1 秒读取一次数据库，列表只在歌曲或数据变化时刷新。
 - 音频文件路径由数据库里的驱动器记录解析；如果移动了歌曲文件或盘符变了，封面可能显示占位音符，但不影响推荐。
@@ -129,12 +153,13 @@ HOW2DJ/
 | <img src="docs/promo/01-cover.png" width="300"> | <img src="docs/promo/02-front-back.png" width="300"> |
 | <img src="docs/promo/03-recommend.png" width="300"> | <img src="docs/promo/04-search.png" width="300"> |
 | <img src="docs/promo/05-theme-penguin.png" width="300"> | <img src="docs/promo/06-how-to.png" width="300"> |
+| <img src="docs/promo/07-v1.1-rekordbox.png" width="300"> | v1.1：Rekordbox / 双数据源 |
 
-6 张 1080×1350 的图和总览在 [`docs/promo/`](docs/promo/)；英文版在 [`docs/promo/en/`](docs/promo/en/)（[英文总览](docs/promo/en/00-overview.png)）；可直接复制使用的标题、正文和标签见 [`docs/PROMO_COPY.md`](docs/PROMO_COPY.md)。
+7 张 1080×1350 的图（含 v1.1 Rekordbox 更新图）和总览在 [`docs/promo/`](docs/promo/)；英文版在 [`docs/promo/en/`](docs/promo/en/)（[英文总览](docs/promo/en/00-overview.png)）；可直接复制使用的标题、正文和标签见 [`docs/PROMO_COPY.md`](docs/PROMO_COPY.md)。
 
 ## 制作与反馈
 
-- 制作人：**阿伟**
+- Producer: **阿伟**
 - 问题反馈：**weijun8421**
 
 ## License

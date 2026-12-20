@@ -1,16 +1,17 @@
-HOW 2 DJ v1.0 — User Guide
+HOW 2 DJ v1.1 — User Guide
 ===========================
 
 1. Before you start
 - Windows 10 / 11 (64-bit).
-- Serato DJ Lite or Serato DJ Pro installed and opened at least once so it has created a library.
+- Serato DJ Lite / Pro or Rekordbox 6 / 7 installed and opened at least once so it has created a library.
 - If Windows asks for .NET Framework 4.8, install it first (normally included with Windows 10/11).
-- No installer and no plugin; HOW 2 DJ never modifies your Serato library.
+- No installer and no plugin; HOW 2 DJ never modifies your Serato or Rekordbox library.
+- Reading a Rekordbox library uses the sqlite3.dll that ships with Rekordbox, so Rekordbox must be installed.
 
 2. Get started
-1. Open Serato DJ (Lite or Pro).
+1. Open Serato DJ (Lite or Pro) or Rekordbox.
 2. Double-click HOW2DJ.exe to launch the widget (putting it on the Desktop works well).
-3. Play a track in Serato; the widget shows the current song automatically.
+3. Play a track in the app; the widget shows the current song automatically. It detects the running app in the background; if both are open, choose Settings → Source manually.
 4. Tabs at the top:
    - Prev/Next: what was played before and after this track last time
    - Frequent: tracks that often follow this one
@@ -32,7 +33,8 @@ From a selected track you can go "Live" or go back to the search results.
 
 5. Settings
 Click "Settings" at the top:
-- Serato library location: auto-detected by default; pick master.sqlite manually if needed
+- Source: Auto / Serato / Rekordbox
+- Library location: auto-detected by default; pick master.sqlite (Serato) or master.db (Rekordbox) manually if needed
 - Theme: Dark / Light (cream)
 - Language: 中文 / English
 - Mix history data: view or change the folder for state.json
@@ -40,13 +42,17 @@ Click "Settings" at the top:
 
 6. Where data is stored
 - Serato library (read-only): %LOCALAPPDATA%\Serato\Library\master.sqlite
+- Rekordbox library (read-only, SQLCipher-encrypted): %APPDATA%\Pioneer\rekordbox\master.db
 - HOW 2 DJ data: %LOCALAPPDATA%\SeratoBuddy\state.json
   (mix memory, style overrides, window position, theme and language live here; the folder can be changed in Settings)
 
 7. Troubleshooting
-- Empty list? Make sure Serato has been opened and a track played, or check the library path in Settings.
+- Empty list? Make sure Serato / Rekordbox has been opened, or check the source and library path in Settings.
+- Rekordbox shows many files but the list is short? `master.db` only contains tracks imported into the Rekordbox collection; files seen only in the folder browser are not part of it.
+- Why are Rekordbox Previous/Next and Frequent transitions delayed? Rekordbox writes a track to HISTORY only after about 60 seconds, and tracks played from a FOLDER are not written. Live now-playing is read from the UI and is not delayed.
+- Why does HISTORY stay unchanged while I play in EXPORT mode? Rekordbox does not write HISTORY in EXPORT mode. HOW 2 DJ keeps locally observed transitions as a fallback so the history views update; to record it in Rekordbox's own history, switch to PERFORMANCE mode and play for about 60 seconds.
 - No cover? If audio files moved or have no embedded cover, a placeholder note is shown; suggestions still work.
-- Does it work with Pro? Yes. Serato DJ Pro and Lite share the same library.
+- Does it work with Pro? Yes. Serato DJ Pro and Lite share the same library; Rekordbox 6 / 7 is also supported.
 - Does it use the network? No; it only reads local data.
 
 8. Feedback

@@ -11,10 +11,10 @@ using System.Windows.Forms;
 
 [assembly: System.Reflection.AssemblyTitle("HOW 2 DJ")]
 [assembly: System.Reflection.AssemblyProduct("HOW 2 DJ")]
-[assembly: System.Reflection.AssemblyDescription("Serato DJ companion widget")]
-[assembly: System.Reflection.AssemblyVersion("1.0.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersion("1.0")]
+[assembly: System.Reflection.AssemblyDescription("Serato / Rekordbox companion widget")]
+[assembly: System.Reflection.AssemblyVersion("1.1.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("1.1.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersion("1.1")]
 
 namespace SeratoBuddy
 {
@@ -129,6 +129,7 @@ namespace SeratoBuddy
         private int rowsVisible = 5;
         private int searchVisibleRows = 5;
         private bool inited;
+        private string lastSource = "";
         private readonly Rectangle[] tabRects = new Rectangle[5];
         private readonly Rectangle[] rowRects = new Rectangle[16];
         private readonly Rectangle[] searchRects = new Rectangle[16];
@@ -377,7 +378,7 @@ namespace SeratoBuddy
             lblFooter.Font = fFoot;
             lblFooter.ForeColor = FooterColor;
             lblFooter.AutoEllipsis = true;
-            lblFooter.Text = Lang.S("HOW 2 DJ · 正在读取 Serato 曲库…", "HOW 2 DJ · Loading Serato library…");
+            lblFooter.Text = Lang.S("HOW 2 DJ · 正在读取曲库…", "HOW 2 DJ · Loading library…");
             Controls.Add(lblFooter);
 
             BuildStyleMenu();
@@ -765,6 +766,7 @@ namespace SeratoBuddy
         private void Init()
         {
             data.Load();
+            lastSource = data.Source;
             Lang.En = data.Language == "en";
             ApplyLanguage(false);
             lightTheme = data.LightTheme;
@@ -801,7 +803,7 @@ namespace SeratoBuddy
             sizeTimer.Tick += delegate { SizeTick(); };
 
             pollTimer = new System.Windows.Forms.Timer();
-            pollTimer.Interval = 1000;
+            pollTimer.Interval = data.IsRekordbox ? 300 : 1000;
             pollTimer.Tick += delegate { DoPoll(); };
             pollTimer.Start();
             inited = true;
@@ -1029,10 +1031,23 @@ namespace SeratoBuddy
             try
             {
                 snap = data.Poll();
+                int wantedInterval = data.IsRekordbox ? 300 : 1000;
+                if (pollTimer != null && pollTimer.Interval != wantedInterval) pollTimer.Interval = wantedInterval;
                 if (snap.Error.Length > 0)
                 {
-                    lblTip.Text = Lang.S("读取 Serato 数据失败：", "Failed to read Serato data: ") + snap.Error;
+                    lblTip.Text = Lang.S("读取 " + data.SourceName + " 数据失败：", "Failed to read " + data.SourceName + " data: ") + snap.Error;
                     return;
+                }
+                if (lastSource != data.Source)
+                {
+                    lastSource = data.Source;
+                    selected = null;
+                    current = null;
+                    currentEntry = 0;
+                    occIndex = -1;
+                    page = 0;
+                    covers.Clear();
+                    if (searchActive) CloseSearchPanel();
                 }
                 sessionPlayed = snap.SessionPlayed;
                 Track oldBase = BaseTrack();
@@ -1057,9 +1072,9 @@ namespace SeratoBuddy
                 }
                 else UpdateTip();
 
-                lblFooter.Text = Lang.S("HOW 2 DJ · 已加载 " + data.Library.Count + " 首 · 左上角双击变企鹅 · 右键改曲风",
-                    data.Library.Count + " tracks · Double-click title for penguin · Right-click style");
-                if (data.Library.Count == 0) lblFooter.Text = Lang.S("HOW 2 DJ · 正在读取 Serato 曲库…", "HOW 2 DJ · Loading Serato library…");
+                lblFooter.Text = Lang.S("HOW 2 DJ · " + data.SourceName + " · 已加载 " + data.Library.Count + " 首 · 双击标题变企鹅 · 右键改曲风",
+                    "HOW 2 DJ · " + data.SourceName + " · " + data.Library.Count + " tracks · Double-click title for penguin · Right-click style");
+                if (data.Library.Count == 0) lblFooter.Text = Lang.S("HOW 2 DJ · 正在读取 " + data.SourceName + " 曲库…", "HOW 2 DJ · Loading " + data.SourceName + " library…");
             }
             catch (Exception ex)
             {
@@ -1075,7 +1090,7 @@ namespace SeratoBuddy
                 lblStatus.Text = Lang.S("○ 未在播放", "○ Not playing");
                 lblStatus.ForeColor = TextSub;
                 lblTitle.Text = Lang.S("等待播放…", "Waiting for a track…");
-                lblArtist.Text = Lang.S("在 Serato 里播放一首歌后会自动显示", "Will appear once you play a track in Serato");
+                lblArtist.Text = Lang.S("在 " + data.SourceName + " 里播放一首歌后会自动显示", "Will appear once you play a track in " + data.SourceName);
                 lblBpm.Text = "";
                 lblKey.Text = "";
                 lblStyle.Text = "";
@@ -1083,7 +1098,7 @@ namespace SeratoBuddy
             }
             if (selected != null)
             {
-                lblStatus.Text = Lang.S("◉ 所选歌曲", "◉ Selected track");
+                lblStatus.Text = Lang.S("◉ 所选歌曲 · 非实时", "◉ Selected track · not live");
                 lblStatus.ForeColor = Accent;
             }
             else if (playing)
@@ -1108,8 +1123,8 @@ namespace SeratoBuddy
             Track b = BaseTrack();
             if (b == null)
             {
-                lblTip.Text = Lang.S("打开 Serato 并播放歌曲后，这里会自动显示当前歌曲、BPM/调性和接歌建议。",
-                    "Open Serato and play a track; the current song, BPM/key and cue suggestions will show here.");
+                lblTip.Text = Lang.S("打开 " + data.SourceName + " 并播放歌曲后，这里会自动显示当前歌曲、BPM/调性和接歌建议。",
+                    "Open " + data.SourceName + " and play a track; the current song, BPM/key and cue suggestions will show here.");
                 return;
             }
             string ck = b.Id.ToString(System.Globalization.CultureInfo.InvariantCulture);
@@ -1139,7 +1154,7 @@ namespace SeratoBuddy
             {
                 recs.Clear();
                 occList.Clear();
-                emptyText = Lang.S("正在等待 Serato 播放歌曲…", "Waiting for Serato to play a track…");
+                emptyText = Lang.S("正在等待 " + data.SourceName + " 播放歌曲…", "Waiting for " + data.SourceName + " to play a track…");
                 content.Invalidate();
                 UpdateTip();
                 return;
@@ -1149,7 +1164,7 @@ namespace SeratoBuddy
                 recs.Clear();
                 occList = new List<Occurrence>(data.GetOccurrences(b.Id));
                 if (occList.Count == 0) occIndex = -1;
-                else if (occIndex < 0 || occIndex >= occList.Count) occIndex = occList.Count - 1;
+                else if (occIndex < 0 || occIndex >= occList.Count) occIndex = PreferredOccurrenceIndex(occList);
                 emptyText = Lang.S("这首歌还没有前后曲记录，接歌后这里会自动出现", "No previous/next records for this track yet — they'll appear after you mix.");
             }
             else
@@ -1164,6 +1179,18 @@ namespace SeratoBuddy
             }
             content.Invalidate();
             UpdateTip();
+        }
+
+        // Prefer the latest occurrence that has both sides, so a track that
+        // was most recently the last track of a session still shows the
+        // previous/next pair from its last complete occurrence.
+        private static int PreferredOccurrenceIndex(List<Occurrence> list)
+        {
+            for (int i = list.Count - 1; i >= 0; i--)
+            {
+                if (list[i].PrevId != 0 && list[i].NextId != 0) return i;
+            }
+            return list.Count - 1;
         }
 
         // ---------- search ----------
@@ -1615,7 +1642,8 @@ namespace SeratoBuddy
         private readonly BuddyData data;
         private readonly Action<bool> onTheme;
         private readonly Action<bool> onLanguage;
-        private Label lblTitle, lblDb, lblDbHint, lblTheme, lblLang, lblState, lblStateHint;
+        private Label lblTitle, lblSource, lblDb, lblDbHint, lblTheme, lblLang, lblState, lblStateHint;
+        private ComboBox cmbSource;
         private TextBox txtDb, txtState;
         private RadioButton rbDark, rbLight, rbZh, rbEn;
         private Button btnBrowse, btnDefault, btnOpenState, btnChangeState, btnDefaultState, btnAbout, btnClose;
@@ -1636,6 +1664,25 @@ namespace SeratoBuddy
 
             int x = 20, w = 480;
             lblTitle = MakeLabel("", x, 14, 15F, true);
+            lblSource = MakeLabel("", 300, 18, 9.5F, false);
+            cmbSource = new ComboBox();
+            cmbSource.Location = new Point(355, 13);
+            cmbSource.Size = new Size(145, 24);
+            cmbSource.DropDownStyle = ComboBoxStyle.DropDownList;
+            cmbSource.Items.Add("");
+            cmbSource.Items.Add("Serato");
+            cmbSource.Items.Add("Rekordbox");
+            cmbSource.SelectedIndexChanged += delegate
+            {
+                if (loading) return;
+                string mode = "auto";
+                if (cmbSource.SelectedIndex == 1) mode = "serato";
+                else if (cmbSource.SelectedIndex == 2) mode = "rekordbox";
+                data.SetSourceMode(mode);
+                txtDb.Text = data.DbPath;
+                RefreshText();
+            };
+            Controls.Add(cmbSource);
             lblDb = MakeLabel("", x, 58, 10F, true);
             txtDb = new TextBox();
             txtDb.Location = new Point(x, 84);
@@ -1653,9 +1700,15 @@ namespace SeratoBuddy
             {
                 using (OpenFileDialog d = new OpenFileDialog())
                 {
-                    d.Title = Lang.S("选择 Serato 曲库文件（master.sqlite）", "Select the Serato library file (master.sqlite)");
-                    d.Filter = Lang.S("Serato 曲库 (master.sqlite)|master.sqlite|SQLite 数据库 (*.sqlite)|*.sqlite|所有文件 (*.*)|*.*",
-                        "Serato library (master.sqlite)|master.sqlite|SQLite database (*.sqlite)|*.sqlite|All files (*.*)|*.*");
+                    string fileName = data.IsRekordbox ? "master.db" : "master.sqlite";
+                    d.Title = Lang.S("选择 " + data.SourceName + " 曲库文件（" + fileName + "）",
+                        "Select the " + data.SourceName + " library file (" + fileName + ")");
+                    if (data.IsRekordbox)
+                        d.Filter = Lang.S("Rekordbox 曲库 (master.db)|master.db|SQLite 数据库 (*.db)|*.db|所有文件 (*.*)|*.*",
+                            "Rekordbox library (master.db)|master.db|SQLite database (*.db)|*.db|All files (*.*)|*.*");
+                    else
+                        d.Filter = Lang.S("Serato 曲库 (master.sqlite)|master.sqlite|SQLite 数据库 (*.sqlite)|*.sqlite|所有文件 (*.*)|*.*",
+                            "Serato library (master.sqlite)|master.sqlite|SQLite database (*.sqlite)|*.sqlite|All files (*.*)|*.*");
                     try { d.InitialDirectory = Path.GetDirectoryName(data.DbPath); } catch { }
                     if (d.ShowDialog(this) == DialogResult.OK)
                     {
@@ -1787,7 +1840,14 @@ namespace SeratoBuddy
         {
             Text = Lang.S("设置", "Settings");
             lblTitle.Text = Lang.S("HOW 2 DJ 设置", "HOW 2 DJ Settings");
-            lblDb.Text = Lang.S("Serato 曲库位置", "Serato library location");
+            lblSource.Text = Lang.S("数据源", "Source");
+            cmbSource.Items[0] = Lang.S("自动检测", "Auto");
+            int sourceIndex = data.SourceMode == "serato" ? 1 : (data.SourceMode == "rekordbox" ? 2 : 0);
+            bool oldLoading = loading;
+            loading = true;
+            cmbSource.SelectedIndex = sourceIndex;
+            loading = oldLoading;
+            lblDb.Text = Lang.S(data.SourceName + " 曲库位置", data.SourceName + " library location");
             btnBrowse.Text = Lang.S("更改…", "Change…");
             btnDefault.Text = Lang.S("恢复默认", "Restore default");
             btnDefault.Location = new Point(130, 140);
@@ -1862,6 +1922,7 @@ namespace SeratoBuddy
             BackColor = BuddyForm.Bg;
             ForeColor = BuddyForm.TextMain;
             lblTitle.ForeColor = BuddyForm.TextMain;
+            lblSource.ForeColor = BuddyForm.TextMain;
             lblDb.ForeColor = BuddyForm.TextMain;
             lblTheme.ForeColor = BuddyForm.TextMain;
             lblLang.ForeColor = BuddyForm.TextMain;
@@ -1870,6 +1931,8 @@ namespace SeratoBuddy
             lblStateHint.ForeColor = BuddyForm.TextSub;
             txtDb.BackColor = BuddyForm.CardBg;
             txtDb.ForeColor = BuddyForm.TextMain;
+            cmbSource.BackColor = BuddyForm.CardBg;
+            cmbSource.ForeColor = BuddyForm.TextMain;
             txtState.BackColor = BuddyForm.CardBg;
             txtState.ForeColor = BuddyForm.TextMain;
             RadioButton[] radios = { rbDark, rbLight, rbZh, rbEn };
@@ -1953,7 +2016,7 @@ namespace SeratoBuddy
             Controls.Add(sub);
 
             Label version = new Label();
-            version.Text = Lang.S("版本 1.0", "Version 1.0");
+            version.Text = Lang.S("版本 1.1", "Version 1.1");
             version.Font = new Font("Microsoft YaHei UI", 9.5F, FontStyle.Bold);
             version.ForeColor = BuddyForm.Accent;
             version.AutoSize = false;
@@ -1963,7 +2026,7 @@ namespace SeratoBuddy
             Controls.Add(version);
 
             Label maker = new Label();
-            maker.Text = Lang.S("制作人：阿伟", "Created by: 阿伟");
+            maker.Text = "Producer: 阿伟";
             maker.Font = new Font("Microsoft YaHei UI", 10.5F);
             maker.ForeColor = BuddyForm.TextMain;
             maker.AutoSize = false;

@@ -13,6 +13,7 @@ Chinese images are in [`promo/`](promo/); English images are in [`promo/en/`](pr
 | 04 | 查歌 | Search | [`04-search.png`](promo/04-search.png) | [`04-search.png`](promo/en/04-search.png) |
 | 05 | 双主题与企鹅 | Themes & penguin | [`05-theme-penguin.png`](promo/05-theme-penguin.png) | [`05-theme-penguin.png`](promo/en/05-theme-penguin.png) |
 | 06 | 使用方法 | How to use | [`06-how-to.png`](promo/06-how-to.png) | [`06-how-to.png`](promo/en/06-how-to.png) |
+| 07 | Rekordbox / 双数据源 | Rekordbox / dual source | [`07-v1.1-rekordbox.png`](promo/07-v1.1-rekordbox.png) | — |
 | 00 | 总览 | Overview | [`00-overview.png`](promo/00-overview.png) | [`00-overview.png`](promo/en/00-overview.png) |
 
 应用内可在 **设置 → 语言 / Settings → Language** 切换中英文；中英两套界面、截图和宣传图均已提供。
@@ -44,6 +45,15 @@ Serato DJ Lite / Pro 通用，双击还能变成一只企鹅。
 **反馈**
 
 weijun8421
+
+**v1.1 更新文案**
+
+Serato / Rekordbox，一套接歌助手。
+HOW 2 DJ v1.1 支持 Rekordbox：设置里一键切换数据源，实时读取 Deck；前后曲、常接歌曲、本地补充记录同步支持。
+
+**v1.1 标签**
+
+#Rekordbox #Serato #DJ #接歌 #打歌 #HOW2DJ
 
 ## English
 
@@ -82,3 +92,4 @@ weijun8421
 | 04 | 想找的歌，一搜就到。 | Find the track you want in one search. |
 | 05 | 暗色 / 奶油纸，双击变企鹅。 | Dark or cream, and one double-click turns it into a penguin. |
 | 06 | 三步，开始接歌。 | Three steps and you're mixing. |
+| 07 | Serato / Rekordbox，一套接歌助手。 | Serato / Rekordbox, one companion. |

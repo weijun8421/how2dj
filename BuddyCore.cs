@@ -1,5 +1,7 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
@@ -69,6 +71,20 @@ namespace SeratoBuddy
         public long PrevId;
         public long NextId;
         public long TimeUnix;
+    }
+
+    public class LocalPlay
+    {
+        public long TrackId;
+        public long Time;
+        public int Session;
+    }
+
+    public class HistoryStore
+    {
+        public Dictionary<string, int> Transitions = new Dictionary<string, int>();
+        public List<Occurrence> Occurrences = new List<Occurrence>();
+        public Dictionary<long, List<Occurrence>> ByTrack = new Dictionary<long, List<Occurrence>>();
     }
 
     public class Snapshot
@@ -214,12 +230,28 @@ namespace SeratoBuddy
             double r2 = Math.Abs(b - 2 * a) / (2 * a);
             double r3 = Math.Abs(b - a / 2) / (a / 2);
             double r = Math.Min(r1, Math.Min(r2, r3));
-            if (r <= 0.012) return 1.0;
-            if (r <= 0.025) return 0.92;
-            if (r <= 0.045) return 0.78;
-            if (r <= 0.07) return 0.58;
-            if (r <= 0.10) return 0.38;
-            return Math.Max(0.05, 1 - r * 3);
+            double score;
+            if (r <= 0.012) score = 1.0;
+            else if (r <= 0.025) score = 0.92;
+            else if (r <= 0.045) score = 0.78;
+            else if (r <= 0.07) score = 0.58;
+            else if (r <= 0.10) score = 0.38;
+            else score = Math.Max(0.05, 1 - r * 3);
+            // Half/double-time candidates stay usable, but same-range tempos
+            // (within ~7%) rank above them so close BPMs come first.
+            if (BpmRelation(a, b) != 0) score *= 0.55;
+            return score;
+        }
+
+        /// <summary>How b relates to a: 0 = same range, -1 = b is half of a, +1 = b is double a.</summary>
+        public static int BpmRelation(double a, double b)
+        {
+            if (a <= 0 || b <= 0) return 0;
+            double r1 = Math.Abs(b - a) / a;
+            double r2 = Math.Abs(b - 2 * a) / (2 * a);
+            double r3 = Math.Abs(b - a / 2) / (a / 2);
+            if (r1 <= r2 && r1 <= r3) return 0;
+            return r3 < r2 ? -1 : 1;
         }
     }
 
@@ -227,13 +259,23 @@ namespace SeratoBuddy
     {
         public string DbPath;
         public string StatePath;
+        public string SeratoDbPath;
+        public string RekordboxDbPath;
+        public string SourceMode = "auto";
+        public string Source = "serato";
+        public string LastError = "";
         public List<Track> Library = new List<Track>();
         public Dictionary<long, Track> ById = new Dictionary<long, Track>();
-        public Dictionary<string, int> HistoryTrans = new Dictionary<string, int>();
+        public HistoryStore SeratoHistory = new HistoryStore();
+        public HistoryStore RekordboxHistory = new HistoryStore();
         public Dictionary<string, List<double>> Mix = new Dictionary<string, List<double>>();
         public Dictionary<string, long> Obs = new Dictionary<string, long>();
         public Dictionary<string, long> LastTarget = new Dictionary<string, long>();
         public Dictionary<string, double> LastSec = new Dictionary<string, double>();
+        public Dictionary<string, int> RbMixCount = new Dictionary<string, int>();
+        public Dictionary<string, long> RbMixTime = new Dictionary<string, long>();
+        public List<LocalPlay> RbPlays = new List<LocalPlay>();
+        public int RbNextSession = 1;
         public Dictionary<long, long> EntryAsset = new Dictionary<long, long>();
         public bool TopMost = true;
         public bool LightTheme = false;
@@ -246,16 +288,52 @@ namespace SeratoBuddy
         public int DataVersion = 0;
         public Dictionary<string, string> StyleOverride = new Dictionary<string, string>();
         private Dictionary<long, string> _locationRoots = new Dictionary<long, string>();
-        public List<Occurrence> Occurrences = new List<Occurrence>();
-        public Dictionary<long, List<Occurrence>> OccByTrack = new Dictionary<long, List<Occurrence>>();
 
         private HashSet<long> _prevPlaying = new HashSet<long>();
         private long _prevPrimaryEntry;
         private long _prevPrimaryAsset;
+        private Dictionary<string, Track> _byTitleArtist = new Dictionary<string, Track>();
+        private Dictionary<string, Track> _byTitleOnly = new Dictionary<string, Track>();
+        private HashSet<long> _rbSessionPlayed = new HashSet<long>();
+        private long _rbLastHistoryTrackId;
+        private Track _rbLastTrack;
+        private long _rbLastEntry;
+        private long _rbLastPlayOrderSeen;
+        private double _rbLastPrimaryElapsed;
         private long _lastLibLoad;
         private int _libTick;
         private long _dbStamp;
         public string DefaultStatePath = "";
+
+        public bool IsRekordbox
+        {
+            get { return Source == "rekordbox"; }
+        }
+
+        public HistoryStore History
+        {
+            get { return IsRekordbox ? RekordboxHistory : SeratoHistory; }
+        }
+
+        public Dictionary<string, int> HistoryTrans
+        {
+            get { return History.Transitions; }
+        }
+
+        public List<Occurrence> Occurrences
+        {
+            get { return History.Occurrences; }
+        }
+
+        public Dictionary<long, List<Occurrence>> OccByTrack
+        {
+            get { return History.ByTrack; }
+        }
+
+        public string SourceName
+        {
+            get { return IsRekordbox ? "Rekordbox" : "Serato"; }
+        }
 
         private static bool CanWriteDir(string dir)
         {
@@ -302,22 +380,38 @@ namespace SeratoBuddy
             return def;
         }
 
-        private long ComputeDbStamp()
+        private static long FileStamp(string path)
         {
             try
             {
-                FileInfo fi = new FileInfo(DbPath);
+                FileInfo fi = new FileInfo(path);
                 if (!fi.Exists) return -1;
                 return fi.Length * 31L + fi.LastWriteTimeUtc.Ticks;
             }
             catch { return -1; }
         }
 
-        public BuddyData()
+        private long ComputeDbStamp()
+        {
+            long stamp = FileStamp(DbPath);
+            // Rekordbox keeps recent changes in master.db-wal until a checkpoint.
+            long wal = FileStamp(DbPath + "-wal");
+            if (wal != -1) stamp = stamp * 31L + wal;
+            return stamp;
+        }
+
+        public static string SeratoDefaultDbPath()
         {
             string local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-            DbPath = Path.Combine(local, "Serato", "Library", "master.sqlite");
-            DefaultDbPath = DbPath;
+            return Path.Combine(local, "Serato", "Library", "master.sqlite");
+        }
+
+        public BuddyData()
+        {
+            SeratoDbPath = SeratoDefaultDbPath();
+            RekordboxDbPath = RekordboxEnvironment.DefaultDbPath();
+            DbPath = SeratoDbPath;
+            DefaultDbPath = SeratoDbPath;
             DefaultStatePath = Path.Combine(DefaultDataDir(), "state.json");
             StatePath = Path.Combine(ResolveDataDir(), "state.json");
         }
@@ -325,16 +419,108 @@ namespace SeratoBuddy
         public void Load()
         {
             LoadState();
+            string target = (SourceMode == "serato" || SourceMode == "rekordbox") ? SourceMode : ResolveAutoSource(true);
+            ApplySourceFields(target);
             LoadLibrary();
             LoadHistoryTransitions();
             LoadOccurrences();
             _dbStamp = ComputeDbStamp();
+            if (IsRekordbox) RekordboxNowPlaying.EnsureStarted();
+        }
+
+        private static bool IsSeratoRunning()
+        {
+            try
+            {
+                foreach (Process p in Process.GetProcesses())
+                {
+                    string n;
+                    try { n = p.ProcessName.ToLowerInvariant(); } catch { continue; }
+                    if (n.StartsWith("serato")) return true;
+                }
+            }
+            catch { }
+            return false;
+        }
+
+        private static bool IsRekordboxRunning()
+        {
+            try
+            {
+                if (Process.GetProcessesByName("rekordbox").Length > 0) return true;
+            }
+            catch { }
+            return RekordboxEnvironment.IsRunning();
+        }
+
+        private string ResolveAutoSource(bool keepCurrent)
+        {
+            bool rb = IsRekordboxRunning();
+            bool serato = IsSeratoRunning();
+            if (rb && !serato) return "rekordbox";
+            if (serato && !rb) return "serato";
+            if (keepCurrent && (Source == "serato" || Source == "rekordbox")) return Source;
+            bool hasS = File.Exists(SeratoDbPath);
+            bool hasR = File.Exists(RekordboxDbPath);
+            if (hasR && !hasS) return "rekordbox";
+            return "serato";
+        }
+
+        private void ApplySourceFields(string source)
+        {
+            Source = source == "rekordbox" ? "rekordbox" : "serato";
+            if (IsRekordbox)
+            {
+                if (string.IsNullOrEmpty(RekordboxDbPath)) RekordboxDbPath = RekordboxEnvironment.DefaultDbPath();
+                DbPath = RekordboxDbPath;
+                DefaultDbPath = RekordboxEnvironment.DefaultDbPath();
+            }
+            else
+            {
+                if (string.IsNullOrEmpty(SeratoDbPath)) SeratoDbPath = SeratoDefaultDbPath();
+                DbPath = SeratoDbPath;
+                DefaultDbPath = SeratoDefaultDbPath();
+            }
+        }
+
+        private void SwitchSource(string source)
+        {
+            if (source != "rekordbox" && source != "serato") return;
+            if (source == Source) return;
+            ApplySourceFields(source);
+            _prevPlaying.Clear();
+            _prevPrimaryEntry = 0;
+            _prevPrimaryAsset = 0;
+            _rbLastTrack = null;
+            _rbLastEntry = 0;
+            _rbLastPlayOrderSeen = 0;
+            _rbLastPrimaryElapsed = 0;
+            _rbLastHistoryTrackId = 0;
+            _rbSessionPlayed.Clear();
+            LoadLibrary();
+            LoadHistoryTransitions();
+            LoadOccurrences();
+            _dbStamp = ComputeDbStamp();
+            DataVersion++;
+            if (IsRekordbox) RekordboxNowPlaying.EnsureStarted();
+        }
+
+        public void SetSourceMode(string mode)
+        {
+            if (mode != "auto" && mode != "serato" && mode != "rekordbox") mode = "auto";
+            SourceMode = mode;
+            if (mode == "auto") SwitchSource(ResolveAutoSource(true));
+            else SwitchSource(mode);
+            SaveState();
         }
 
         public void SetDbPath(string path)
         {
-            if (string.IsNullOrEmpty(path)) path = DefaultDbPath;
+            if (string.IsNullOrEmpty(path))
+                path = IsRekordbox ? RekordboxEnvironment.DefaultDbPath() : SeratoDefaultDbPath();
+            if (IsRekordbox) RekordboxDbPath = path; else SeratoDbPath = path;
             DbPath = path;
+            DefaultDbPath = IsRekordbox ? RekordboxEnvironment.DefaultDbPath() : SeratoDefaultDbPath();
             LoadLibrary();
             LoadHistoryTransitions();
             LoadOccurrences();
@@ -379,48 +565,138 @@ namespace SeratoBuddy
         {
             List<Track> list = new List<Track>();
             Dictionary<long, Track> byId = new Dictionary<long, Track>();
-            LoadLocationRoots();
-            try
+            Dictionary<string, Track> byTitleArtist = new Dictionary<string, Track>();
+            Dictionary<string, Track> byTitle = new Dictionary<string, Track>();
+            LastError = "";
+            if (!IsRekordbox)
             {
-                List<string[]> rows = Sqlite.Query(DbPath,
-                    "select cast(id as text), coalesce(name,''), coalesce(artist,''), coalesce(album,''), coalesce(key,''), " +
-                    "cast(coalesce(bpm,0) as text), cast(coalesce(length_ms,0) as text), cast(coalesce(dj_play_count,0) as text), " +
-                    "cast(coalesce(time_added,0) as text), coalesce(portable_id,''), coalesce(genre,''), cast(coalesce(location_id,0) as text) " +
-                    "from asset where type='audio' and coalesce(is_missing,0)=0");
-                foreach (string[] r in rows)
+                LoadLocationRoots();
+                try
                 {
-                    Track t = new Track();
-                    t.Id = ParseLong(r[0]);
-                    t.Name = r[1] ?? "";
-                    t.Artist = r[2] ?? "";
-                    t.Album = r[3] ?? "";
-                    t.Key = r[4] ?? "";
-                    t.Bpm = ParseDouble(r[5]);
-                    t.LengthMs = ParseLong(r[6]);
-                    t.PlayCount = (int)ParseLong(r[7]);
-                    t.TimeAdded = ParseLong(r[8]);
-                    t.PortableId = r[9] ?? "";
-                    t.Genre = r[10] ?? "";
-                    long locId = ParseLong(r[11]);
-                    t.Camelot = Harmony.ToCamelot(t.Key);
-                    string root;
-                    if (t.PortableId.Length > 0 && _locationRoots.TryGetValue(locId, out root))
+                    List<string[]> rows = Sqlite.Query(DbPath,
+                        "select cast(id as text), coalesce(name,''), coalesce(artist,''), coalesce(album,''), coalesce(key,''), " +
+                        "cast(coalesce(bpm,0) as text), cast(coalesce(length_ms,0) as text), cast(coalesce(dj_play_count,0) as text), " +
+                        "cast(coalesce(time_added,0) as text), coalesce(portable_id,''), coalesce(genre,''), cast(coalesce(location_id,0) as text) " +
+                        "from asset where type='audio' and coalesce(is_missing,0)=0");
+                    foreach (string[] r in rows)
                     {
-                        string rel = t.PortableId.Replace('/', '\\');
-                        if (rel.StartsWith("\\")) rel = rel.Substring(1);
-                        t.FilePath = root + rel;
+                        Track t = new Track();
+                        t.Id = ParseLong(r[0]);
+                        t.Name = r[1] ?? "";
+                        t.Artist = r[2] ?? "";
+                        t.Album = r[3] ?? "";
+                        t.Key = r[4] ?? "";
+                        t.Bpm = ParseDouble(r[5]);
+                        t.LengthMs = ParseLong(r[6]);
+                        t.PlayCount = (int)ParseLong(r[7]);
+                        t.TimeAdded = ParseLong(r[8]);
+                        t.PortableId = r[9] ?? "";
+                        t.Genre = r[10] ?? "";
+                        long locId = ParseLong(r[11]);
+                        t.Camelot = Harmony.ToCamelot(t.Key);
+                        string root;
+                        if (t.PortableId.Length > 0 && _locationRoots.TryGetValue(locId, out root))
+                        {
+                            string rel = t.PortableId.Replace('/', '\\');
+                            if (rel.StartsWith("\\")) rel = rel.Substring(1);
+                            t.FilePath = root + rel;
+                        }
+                        t.Style = Styles.Classify(t, StyleOverride);
+                        if (t.Name.Length == 0 && t.PortableId.Length == 0) continue;
+                        if (t.Name.Length == 0) t.Name = Path.GetFileNameWithoutExtension(t.PortableId);
+                        list.Add(t);
+                        byId[t.Id] = t;
                     }
-                    t.Style = Styles.Classify(t, StyleOverride);
-                    if (t.Name.Length == 0 && t.PortableId.Length == 0) continue;
-                    if (t.Name.Length == 0) t.Name = Path.GetFileNameWithoutExtension(t.PortableId);
-                    list.Add(t);
-                    byId[t.Id] = t;
                 }
+                catch (Exception ex) { LastError = ex.Message; }
             }
-            catch { }
+            else
+            {
+                try
+                {
+                    List<string[]> rows = RekordboxSqlite.Query(DbPath,
+                        "select cast(c.ID as text), coalesce(c.Title,''), coalesce(ar.Name,''), coalesce(al.Name,''), " +
+                        "coalesce(k.ScaleName,''), cast(coalesce(c.BPM,0) as text), cast(coalesce(c.Length,0) as text), " +
+                        "cast(coalesce(c.DJPlayCount,0) as text), coalesce(c.DateCreated,''), coalesce(c.FolderPath,''), " +
+                        "coalesce(c.FileNameL,''), coalesce(g.Name,'') " +
+                        "from djmdContent c " +
+                        "left join djmdArtist ar on ar.ID = c.ArtistID " +
+                        "left join djmdAlbum al on al.ID = c.AlbumID " +
+                        "left join djmdGenre g on g.ID = c.GenreID " +
+                        "left join djmdKey k on k.ID = c.KeyID " +
+                        "where coalesce(c.rb_local_deleted,0)=0 " +
+                        "and coalesce(c.FileType,0)<>11 " +
+                        "and coalesce(c.SamplerTrackInfo,0)=0");
+                    foreach (string[] r in rows)
+                    {
+                        Track t = new Track();
+                        t.Id = ParseLong(r[0]);
+                        if (t.Id == 0) continue;
+                        t.Name = r[1] ?? "";
+                        t.Artist = r[2] ?? "";
+                        t.Album = r[3] ?? "";
+                        t.Key = r[4] ?? "";
+                        t.Bpm = ParseDouble(r[5]) / 100.0;
+                        t.LengthMs = ParseLong(r[6]) * 1000L;
+                        t.PlayCount = (int)ParseLong(r[7]);
+                        t.TimeAdded = ParseRekordboxDate(r[8]);
+                        string folder = (r[9] ?? "").Replace('/', '\\');
+                        string fileName = r[10] ?? "";
+                        if (folder.Length > 0 && fileName.Length > 0)
+                        {
+                            if (folder.EndsWith(fileName, StringComparison.OrdinalIgnoreCase)) t.FilePath = folder;
+                            else t.FilePath = Path.Combine(folder, fileName);
+                        }
+                        else if (folder.Length > 0) t.FilePath = folder;
+                        else t.FilePath = fileName;
+                        t.PortableId = fileName;
+                        t.Genre = r[11] ?? "";
+                        t.Camelot = Harmony.ToCamelot(t.Key);
+                        t.Style = Styles.Classify(t, StyleOverride);
+                        if (t.Name.Length == 0) t.Name = Path.GetFileNameWithoutExtension(t.FilePath);
+                        if (t.Name.Length == 0) continue;
+                        list.Add(t);
+                        byId[t.Id] = t;
+                    }
+                    LoadRekordboxSessionPlayed();
+                }
+                catch (Exception ex) { LastError = ex.Message; }
+            }
+            foreach (Track t in list)
+            {
+                string nt = NormalizeText(t.Name);
+                if (nt.Length == 0) continue;
+                if (!byTitle.ContainsKey(nt)) byTitle[nt] = t;
+                string na = NormalizeText(t.Artist);
+                string k = nt + "\u0001" + na;
+                if (!byTitleArtist.ContainsKey(k)) byTitleArtist[k] = t;
+            }
             Library = list;
             ById = byId;
+            _byTitleArtist = byTitleArtist;
+            _byTitleOnly = byTitle;
             DataVersion++;
+        }
+
+        private static string NormalizeText(string s)
+        {
+            if (string.IsNullOrEmpty(s)) return "";
+            StringBuilder sb = new StringBuilder(s.Length);
+            foreach (char c in s)
+            {
+                if (char.IsLetterOrDigit(c)) sb.Append(char.ToLowerInvariant(c));
+            }
+            return sb.ToString();
+        }
+
+        private static long ParseRekordboxDate(string s)
+        {
+            if (string.IsNullOrEmpty(s)) return 0;
+            DateTime dt;
+            if (DateTime.TryParse(s, CultureInfo.InvariantCulture,
+                    DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out dt))
+                return (long)(dt - new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc)).TotalSeconds;
+            return 0;
         }
 
         private void LoadLocationRoots()
@@ -444,6 +720,53 @@ namespace SeratoBuddy
         }
 
         public void LoadHistoryTransitions()
+        {
+            Dictionary<string, int> trans = IsRekordbox ? BuildRekordboxTransitions() : BuildSeratoTransitions();
+            History.Transitions = trans;
+            DataVersion++;
+        }
+
+        private Dictionary<string, int> BuildRekordboxTransitions()
+        {
+            Dictionary<string, int> trans = new Dictionary<string, int>();
+            try
+            {
+                List<string[]> rows = RekordboxSqlite.Query(DbPath,
+                    "select cast(sh.HistoryID as text), cast(sh.ContentID as text), cast(coalesce(sh.TrackNo,0) as text) " +
+                    "from djmdSongHistory sh left join djmdHistory h on h.ID = sh.HistoryID " +
+                    "where coalesce(sh.rb_local_deleted,0)=0 and coalesce(h.rb_local_deleted,0)=0 " +
+                    "order by cast(sh.HistoryID as integer) asc, cast(sh.TrackNo as integer) asc, cast(sh.ID as integer) asc");
+                Dictionary<long, long> last = new Dictionary<long, long>();
+                foreach (string[] r in rows)
+                {
+                    long sid = ParseLong(r[0]);
+                    long aid = ParseLong(r[1]);
+                    if (aid <= 0) continue;
+                    long prev;
+                    if (last.TryGetValue(sid, out prev) && prev > 0 && prev != aid)
+                    {
+                        string key = prev + ">" + aid;
+                        int c;
+                        trans.TryGetValue(key, out c);
+                        trans[key] = c + 1;
+                    }
+                    last[sid] = aid;
+                }
+                // Rekordbox only writes HISTORY after ~60s and not at all in
+                // EXPORT mode.  Keep locally observed transitions as a
+                // fallback so 常接歌曲/前后曲 update immediately.
+                foreach (KeyValuePair<string, int> kv in RbMixCount)
+                {
+                    int c;
+                    trans.TryGetValue(kv.Key, out c);
+                    if (kv.Value > c) trans[kv.Key] = kv.Value;
+                }
+            }
+            catch { }
+            return trans;
+        }
+
+        private Dictionary<string, int> BuildSeratoTransitions()
         {
             Dictionary<string, int> trans = new Dictionary<string, int>();
             try
@@ -469,8 +792,41 @@ namespace SeratoBuddy
                 }
             }
             catch { }
-            HistoryTrans = trans;
-            DataVersion++;
+            return trans;
+        }
+
+        private void LoadRekordboxSessionPlayed()
+        {
+            HashSet<long> set = new HashSet<long>();
+            try
+            {
+                List<string[]> sess = RekordboxSqlite.Query(DbPath,
+                    "select cast(ID as text) from djmdHistory where coalesce(rb_local_deleted,0)=0 " +
+                    "order by DateCreated desc, cast(ID as integer) desc limit 1");
+                if (sess.Count > 0)
+                {
+                    long sid = ParseLong(sess[0][0]);
+                    List<string[]> rows = RekordboxSqlite.Query(DbPath,
+                        "select distinct cast(ContentID as text) from djmdSongHistory " +
+                        "where HistoryID=" + sid.ToString(CultureInfo.InvariantCulture) +
+                        " and coalesce(rb_local_deleted,0)=0");
+                    foreach (string[] r in rows)
+                    {
+                        long id = ParseLong(r[0]);
+                        if (id > 0) set.Add(id);
+                    }
+                    List<string[]> lastRows = RekordboxSqlite.Query(DbPath,
+                        "select cast(ContentID as text) from djmdSongHistory " +
+                        "where HistoryID=" + sid.ToString(CultureInfo.InvariantCulture) +
+                        " and coalesce(rb_local_deleted,0)=0 " +
+                        "order by cast(TrackNo as integer) desc, cast(ID as integer) desc limit 1");
+                    if (lastRows.Count > 0) _rbLastHistoryTrackId = ParseLong(lastRows[0][0]);
+                    else _rbLastHistoryTrackId = 0;
+                }
+                else _rbLastHistoryTrackId = 0;
+            }
+            catch { }
+            _rbSessionPlayed = set;
         }
 
         public List<Occurrence> GetOccurrences(long trackId)
@@ -486,37 +842,121 @@ namespace SeratoBuddy
             Dictionary<long, List<Occurrence>> by = new Dictionary<long, List<Occurrence>>();
             try
             {
-                List<string[]> rows = Sqlite.Query(DbPath,
-                    "select cast(session_id as text), cast(coalesce(asset_id,0) as text), " +
-                    "cast(coalesce(end_time,0) as text), cast(coalesce(start_time,0) as text) " +
-                    "from history_entry where played=1 and coalesce(asset_id,0)>0 " +
-                    "order by session_id asc, " +
-                    "case when coalesce(end_time,0)>0 then 0 else 1 end asc, " +
-                    "case when coalesce(end_time,0)>0 then end_time else start_time end asc, id asc");
-                long curSid = long.MinValue;
-                List<long[]> seq = new List<long[]>();
-                foreach (string[] r in rows)
-                {
-                    long sid = ParseLong(r[0]);
-                    if (sid != curSid)
-                    {
-                        FlushOccurrences(curSid, seq, all, by);
-                        curSid = sid;
-                        seq = new List<long[]>();
-                    }
-                    long[] item = new long[3];
-                    item[0] = ParseLong(r[1]);
-                    item[1] = ParseLong(r[2]);
-                    item[2] = ParseLong(r[3]);
-                    seq.Add(item);
-                }
-                FlushOccurrences(curSid, seq, all, by);
+                if (IsRekordbox) ReadRekordboxOccurrences(all, by);
+                else ReadSeratoOccurrences(all, by);
             }
             catch { }
+            if (IsRekordbox) MergeRekordboxLocalOccurrences(all, by);
             all.Sort(delegate(Occurrence a, Occurrence b) { return a.TimeUnix.CompareTo(b.TimeUnix); });
-            Occurrences = all;
-            OccByTrack = by;
+            foreach (List<Occurrence> list in by.Values)
+            {
+                list.Sort(delegate(Occurrence a, Occurrence b) { return a.TimeUnix.CompareTo(b.TimeUnix); });
+            }
+            History.Occurrences = all;
+            History.ByTrack = by;
             DataVersion++;
+        }
+
+        private void ReadRekordboxOccurrences(List<Occurrence> all, Dictionary<long, List<Occurrence>> by)
+        {
+            List<string[]> rows = RekordboxSqlite.Query(DbPath,
+                "select cast(sh.HistoryID as text), cast(sh.ContentID as text), " +
+                "coalesce(nullif(sh.created_at,''), h.DateCreated, '') " +
+                "from djmdSongHistory sh left join djmdHistory h on h.ID = sh.HistoryID " +
+                "where coalesce(sh.rb_local_deleted,0)=0 and coalesce(h.rb_local_deleted,0)=0 " +
+                "order by cast(sh.HistoryID as integer) asc, cast(sh.TrackNo as integer) asc, cast(sh.ID as integer) asc");
+            long curSid = long.MinValue;
+            List<long[]> seq = new List<long[]>();
+            foreach (string[] r in rows)
+            {
+                long sid = ParseLong(r[0]);
+                if (sid != curSid)
+                {
+                    FlushOccurrences(curSid, seq, all, by);
+                    curSid = sid;
+                    seq = new List<long[]>();
+                }
+                long[] item = new long[3];
+                item[0] = ParseLong(r[1]);
+                item[1] = ParseRekordboxDate(r[2]);
+                item[2] = 0;
+                if (item[0] <= 0) continue;
+                seq.Add(item);
+            }
+            FlushOccurrences(curSid, seq, all, by);
+        }
+
+        private void ReadSeratoOccurrences(List<Occurrence> all, Dictionary<long, List<Occurrence>> by)
+        {
+            List<string[]> rows = Sqlite.Query(DbPath,
+                "select cast(session_id as text), cast(coalesce(asset_id,0) as text), " +
+                "cast(coalesce(end_time,0) as text), cast(coalesce(start_time,0) as text) " +
+                "from history_entry where played=1 and coalesce(asset_id,0)>0 " +
+                "order by session_id asc, " +
+                "case when coalesce(end_time,0)>0 then 0 else 1 end asc, " +
+                "case when coalesce(end_time,0)>0 then end_time else start_time end asc, id asc");
+            long curSid = long.MinValue;
+            List<long[]> seq = new List<long[]>();
+            foreach (string[] r in rows)
+            {
+                long sid = ParseLong(r[0]);
+                if (sid != curSid)
+                {
+                    FlushOccurrences(curSid, seq, all, by);
+                    curSid = sid;
+                    seq = new List<long[]>();
+                }
+                long[] item = new long[3];
+                item[0] = ParseLong(r[1]);
+                item[1] = ParseLong(r[2]);
+                item[2] = ParseLong(r[3]);
+                if (item[0] <= 0) continue;
+                seq.Add(item);
+            }
+            FlushOccurrences(curSid, seq, all, by);
+        }
+
+        private void MergeRekordboxLocalOccurrences(List<Occurrence> all, Dictionary<long, List<Occurrence>> by)
+        {
+            if (RbPlays.Count == 0) return;
+            Dictionary<int, List<LocalPlay>> sessions = new Dictionary<int, List<LocalPlay>>();
+            foreach (LocalPlay p in RbPlays)
+            {
+                if (p.TrackId <= 0) continue;
+                List<LocalPlay> list;
+                if (!sessions.TryGetValue(p.Session, out list)) { list = new List<LocalPlay>(); sessions[p.Session] = list; }
+                list.Add(p);
+            }
+            HashSet<string> dbExact = new HashSet<string>();
+            foreach (Occurrence o in all) dbExact.Add(o.TrackId + "|" + o.PrevId + "|" + o.NextId);
+            foreach (List<LocalPlay> session in sessions.Values)
+            {
+                session.Sort(delegate(LocalPlay a, LocalPlay b) { return a.Time.CompareTo(b.Time); });
+                for (int i = 0; i < session.Count; i++)
+                {
+                    long prev = i > 0 ? session[i - 1].TrackId : 0;
+                    long next = i < session.Count - 1 ? session[i + 1].TrackId : 0;
+                    if (prev == 0 && next == 0) continue;
+                    long id = session[i].TrackId;
+                    string signature = id + "|" + prev + "|" + next;
+                    if (dbExact.Contains(signature)) continue;
+                    Occurrence o2 = new Occurrence();
+                    o2.SessionId = -session[i].Session;
+                    o2.TrackId = id;
+                    o2.PrevId = prev;
+                    o2.NextId = next;
+                    o2.TimeUnix = session[i].Time;
+                    AddOccurrence(all, by, o2);
+                }
+            }
+        }
+
+        private static void AddOccurrence(List<Occurrence> all, Dictionary<long, List<Occurrence>> by, Occurrence o)
+        {
+            all.Add(o);
+            List<Occurrence> list;
+            if (!by.TryGetValue(o.TrackId, out list)) { list = new List<Occurrence>(); by[o.TrackId] = list; }
+            list.Add(o);
         }
 
         private void FlushOccurrences(long sid, List<long[]> seq, List<Occurrence> all, Dictionary<long, List<Occurrence>> by)
@@ -574,7 +1014,7 @@ namespace SeratoBuddy
                 {
                     foreach (KeyValuePair<string, object> kv in (Dictionary<string, object>)v)
                     {
-                        object[] arr = kv.Value as object[];
+                        IList arr = kv.Value as IList;
                         if (arr == null) continue;
                         List<double> list = new List<double>();
                         foreach (object o in arr) { try { list.Add(Convert.ToDouble(o, CultureInfo.InvariantCulture)); } catch { } }
@@ -585,10 +1025,43 @@ namespace SeratoBuddy
                     foreach (KeyValuePair<string, object> kv in (Dictionary<string, object>)v) LastTarget[kv.Key] = Convert.ToInt64(kv.Value, CultureInfo.InvariantCulture);
                 if (d.TryGetValue("lastSec", out v) && v is Dictionary<string, object>)
                     foreach (KeyValuePair<string, object> kv in (Dictionary<string, object>)v) LastSec[kv.Key] = Convert.ToDouble(kv.Value, CultureInfo.InvariantCulture);
+                if (d.TryGetValue("rbMixCount", out v) && v is Dictionary<string, object>)
+                    foreach (KeyValuePair<string, object> kv in (Dictionary<string, object>)v)
+                        RbMixCount[kv.Key] = (int)Convert.ToInt64(kv.Value, CultureInfo.InvariantCulture);
+                if (d.TryGetValue("rbMixTime", out v) && v is Dictionary<string, object>)
+                    foreach (KeyValuePair<string, object> kv in (Dictionary<string, object>)v)
+                        RbMixTime[kv.Key] = Convert.ToInt64(kv.Value, CultureInfo.InvariantCulture);
+                RbPlays.Clear();
+                if (d.TryGetValue("rbPlays", out v) && v is IList)
+                {
+                    foreach (object item in (IList)v)
+                    {
+                        Dictionary<string, object> o = item as Dictionary<string, object>;
+                        if (o == null) continue;
+                        object x;
+                        LocalPlay p = new LocalPlay();
+                        if (o.TryGetValue("TrackId", out x) && x != null) p.TrackId = Convert.ToInt64(x, CultureInfo.InvariantCulture);
+                        if (o.TryGetValue("Time", out x) && x != null) p.Time = Convert.ToInt64(x, CultureInfo.InvariantCulture);
+                        if (o.TryGetValue("Session", out x) && x != null) p.Session = (int)Convert.ToInt64(x, CultureInfo.InvariantCulture);
+                        if (p.TrackId > 0) RbPlays.Add(p);
+                    }
+                }
+                if (d.TryGetValue("rbNextSession", out v) && v != null)
+                    RbNextSession = (int)Convert.ToInt64(v, CultureInfo.InvariantCulture);
+                MigrateRbMixToPlays();
+                int maxSession = 0;
+                foreach (LocalPlay p in RbPlays) if (p.Session > maxSession) maxSession = p.Session;
+                if (RbNextSession <= maxSession) RbNextSession = maxSession + 1;
                 if (d.TryGetValue("topMost", out v) && v is bool) TopMost = (bool)v;
                 if (d.TryGetValue("light", out v) && v is bool) LightTheme = (bool)v;
                 if (d.TryGetValue("lang", out v) && v != null && v.ToString() == "en") Language = "en";
-                if (d.TryGetValue("dbPath", out v) && v != null && v.ToString().Trim().Length > 0) DbPath = v.ToString();
+                if (d.TryGetValue("dbPath", out v) && v != null && v.ToString().Trim().Length > 0) SeratoDbPath = v.ToString();
+                if (d.TryGetValue("rbDbPath", out v) && v != null && v.ToString().Trim().Length > 0) RekordboxDbPath = v.ToString();
+                if (d.TryGetValue("sourceMode", out v) && v != null)
+                {
+                    string sm = v.ToString();
+                    if (sm == "auto" || sm == "serato" || sm == "rekordbox") SourceMode = sm;
+                }
                 if (d.TryGetValue("posX", out v)) PosX = (int)Convert.ToInt64(v, CultureInfo.InvariantCulture);
                 if (d.TryGetValue("posY", out v)) PosY = (int)Convert.ToInt64(v, CultureInfo.InvariantCulture);
                 if (d.TryGetValue("winW", out v)) WinW = (int)Convert.ToInt64(v, CultureInfo.InvariantCulture);
@@ -608,10 +1081,16 @@ namespace SeratoBuddy
                 d["mix"] = Mix;
                 d["lastTarget"] = LastTarget;
                 d["lastSec"] = LastSec;
+                d["rbMixCount"] = RbMixCount;
+                d["rbMixTime"] = RbMixTime;
+                d["rbPlays"] = RbPlays;
+                d["rbNextSession"] = RbNextSession;
                 d["topMost"] = TopMost;
                 d["light"] = LightTheme;
                 d["lang"] = Language;
-                d["dbPath"] = DbPath;
+                d["dbPath"] = SeratoDbPath;
+                d["rbDbPath"] = RekordboxDbPath;
+                d["sourceMode"] = SourceMode;
                 d["posX"] = PosX;
                 d["posY"] = PosY;
                 d["winW"] = WinW;
@@ -633,8 +1112,110 @@ namespace SeratoBuddy
             if (list.Count > 20) list.RemoveAt(0);
             LastTarget[fromAsset.ToString(CultureInfo.InvariantCulture)] = toAsset;
             LastSec[fromAsset.ToString(CultureInfo.InvariantCulture)] = Math.Round(sec, 1);
+            if (IsRekordbox)
+            {
+                int c;
+                RbMixCount.TryGetValue(key, out c);
+                RbMixCount[key] = c + 1;
+                RbMixTime[key] = UnixNow();
+                RecordRbPlay(fromAsset, toAsset, sec);
+            }
             DataVersion++;
             SaveState();
+        }
+
+        private void RecordRbPlay(long fromAsset, long toAsset, double sec)
+        {
+            long now = UnixNow();
+            long fromStart = now - (long)Math.Round(Math.Max(0, sec));
+            if (RbPlays.Count > 0)
+            {
+                LocalPlay last = RbPlays[RbPlays.Count - 1];
+                if (last.TrackId == fromAsset && now - last.Time < 6 * 3600)
+                {
+                    LocalPlay next = new LocalPlay();
+                    next.TrackId = toAsset;
+                    next.Time = now;
+                    next.Session = last.Session;
+                    RbPlays.Add(next);
+                    TrimRbPlays();
+                    return;
+                }
+            }
+            int session = RbNextSession++;
+            LocalPlay first = new LocalPlay();
+            first.TrackId = fromAsset;
+            first.Time = fromStart;
+            first.Session = session;
+            RbPlays.Add(first);
+            LocalPlay second = new LocalPlay();
+            second.TrackId = toAsset;
+            second.Time = now;
+            second.Session = session;
+            RbPlays.Add(second);
+            TrimRbPlays();
+        }
+
+        private void TrimRbPlays()
+        {
+            if (RbPlays.Count > 2000) RbPlays.RemoveRange(0, 200);
+        }
+
+        private void MigrateRbMixToPlays()
+        {
+            if (RbPlays.Count > 0 || RbMixTime.Count == 0) return;
+            List<KeyValuePair<string, long>> items = new List<KeyValuePair<string, long>>(RbMixTime);
+            items.Sort(delegate(KeyValuePair<string, long> a, KeyValuePair<string, long> b)
+            {
+                return a.Value.CompareTo(b.Value);
+            });
+            List<List<LocalPlay>> sessions = new List<List<LocalPlay>>();
+            foreach (KeyValuePair<string, long> kv in items)
+            {
+                int gt = kv.Key.IndexOf('>');
+                if (gt <= 0) continue;
+                long from = ParseLong(kv.Key.Substring(0, gt));
+                long to = ParseLong(kv.Key.Substring(gt + 1));
+                if (from <= 0 || to <= 0) continue;
+                long t = kv.Value;
+                List<LocalPlay> target = null;
+                for (int i = sessions.Count - 1; i >= 0; i--)
+                {
+                    List<LocalPlay> s = sessions[i];
+                    if (s.Count > 0 && s[s.Count - 1].TrackId == from && t - s[s.Count - 1].Time < 6 * 3600)
+                    {
+                        target = s;
+                        break;
+                    }
+                }
+                if (target != null)
+                {
+                    LocalPlay p = new LocalPlay();
+                    p.TrackId = to;
+                    p.Time = t;
+                    p.Session = target[0].Session;
+                    target.Add(p);
+                }
+                else
+                {
+                    int session = RbNextSession++;
+                    LocalPlay a = new LocalPlay();
+                    a.TrackId = from;
+                    a.Time = t - 1;
+                    a.Session = session;
+                    LocalPlay b = new LocalPlay();
+                    b.TrackId = to;
+                    b.Time = t;
+                    b.Session = session;
+                    List<LocalPlay> s = new List<LocalPlay>();
+                    s.Add(a);
+                    s.Add(b);
+                    sessions.Add(s);
+                }
+            }
+            for (int i = 0; i < sessions.Count; i++)
+                for (int j = 0; j < sessions[i].Count; j++) RbPlays.Add(sessions[i][j]);
+            TrimRbPlays();
         }
 
         public Snapshot Poll()
@@ -643,8 +1224,14 @@ namespace SeratoBuddy
             s.HasData = true;
             try
             {
+                if (SourceMode == "auto")
+                {
+                    string target = ResolveAutoSource(true);
+                    if (target != Source) SwitchSource(target);
+                }
                 _libTick++;
-                if (_libTick >= 30)
+                int reloadTicks = IsRekordbox ? 100 : 30;
+                if (_libTick >= reloadTicks)
                 {
                     _libTick = 0;
                     long stamp = ComputeDbStamp();
@@ -655,6 +1242,11 @@ namespace SeratoBuddy
                         LoadHistoryTransitions();
                         LoadOccurrences();
                     }
+                }
+                if (IsRekordbox)
+                {
+                    PollRekordbox(s);
+                    return s;
                 }
                 List<string[]> sess = Sqlite.Query(DbPath, "select cast(id as text) from history_session order by start_time desc limit 1");
                 if (sess.Count == 0) { _prevPlaying.Clear(); _prevPrimaryEntry = 0; return s; }
@@ -774,6 +1366,117 @@ namespace SeratoBuddy
                 s.Error = ex.Message;
             }
             return s;
+        }
+
+        private void PollRekordbox(Snapshot s)
+        {
+            RekordboxNowPlaying.EnsureStarted();
+            s.SessionPlayed = new HashSet<long>(_rbSessionPlayed);
+            RbUiSnapshot ui = RekordboxNowPlaying.GetSnapshot();
+            bool transitionAdded = false;
+            int playingCount = 0;
+            RbDeckState bestDeck = null;
+            Track bestTrack = null;
+            if (ui.Available)
+            {
+                for (int i = 0; i < ui.Decks.Count; i++)
+                {
+                    RbDeckState d = ui.Decks[i];
+                    if (!d.HasTrack) continue;
+                    Track t = ResolveUiTrack(d);
+                    if (t == null) continue;
+                    s.SessionPlayed.Add(t.Id);
+                    if (d.Playing)
+                    {
+                        playingCount++;
+                        if (bestDeck == null || d.PlayOrder > bestDeck.PlayOrder)
+                        {
+                            bestDeck = d;
+                            bestTrack = t;
+                        }
+                    }
+                }
+            }
+
+            if (bestDeck != null && bestTrack != null)
+            {
+                bool newPlay = bestDeck.PlayOrder > _rbLastPlayOrderSeen;
+                if (newPlay)
+                {
+                    if (_rbLastTrack != null && _rbLastTrack.Id != bestTrack.Id)
+                    {
+                        double cue = _rbLastPrimaryElapsed;
+                        if (cue < 0) cue = 0;
+                        AddMix(_rbLastTrack.Id, bestTrack.Id, cue);
+                        transitionAdded = true;
+                    }
+                    _rbLastPlayOrderSeen = bestDeck.PlayOrder;
+                }
+                s.Playing = true;
+                s.PlayingDecks = playingCount;
+                s.Current = bestTrack;
+                s.CurrentEntry = bestDeck.PlayOrder;
+                s.CurrentAsset = bestTrack.Id;
+                _rbLastTrack = bestTrack;
+                _rbLastEntry = bestDeck.PlayOrder;
+                _rbLastPrimaryElapsed = bestDeck.ElapsedSec;
+            }
+            else
+            {
+                s.Playing = false;
+                s.PlayingDecks = 0;
+                if (_rbLastTrack != null)
+                {
+                    s.Current = _rbLastTrack;
+                    s.CurrentEntry = _rbLastEntry;
+                    s.CurrentAsset = _rbLastTrack.Id;
+                }
+                if (s.Current == null && ui.Error.Length > 0) s.Error = ui.Error;
+            }
+            if (s.Current == null && _rbLastHistoryTrackId > 0 && ById.ContainsKey(_rbLastHistoryTrackId))
+            {
+                s.Current = ById[_rbLastHistoryTrackId];
+                s.CurrentAsset = _rbLastHistoryTrackId;
+                s.CurrentEntry = -_rbLastHistoryTrackId;
+            }
+            if (transitionAdded)
+            {
+                LoadHistoryTransitions();
+                LoadOccurrences();
+            }
+            if (Library.Count == 0 && LastError.Length > 0) s.Error = LastError;
+        }
+
+        private Track ResolveUiTrack(RbDeckState d)
+        {
+            string nt = NormalizeText(d.Title);
+            string na = NormalizeText(d.Artist);
+            Track t;
+            if (_byTitleArtist.TryGetValue(nt + "\u0001" + na, out t)) return t;
+            if (_byTitleOnly.TryGetValue(nt, out t)) return t;
+            Track synthetic = new Track();
+            synthetic.Id = SyntheticTrackId(d.Title, d.Artist);
+            synthetic.Name = d.Title;
+            synthetic.Artist = d.Artist;
+            synthetic.Bpm = ParseDouble(d.BpmText);
+            synthetic.Key = d.KeyText;
+            synthetic.Camelot = Harmony.ToCamelot(synthetic.Key);
+            synthetic.Style = Styles.Classify(synthetic, StyleOverride);
+            return synthetic;
+        }
+
+        private static long SyntheticTrackId(string title, string artist)
+        {
+            string s = NormalizeText(title) + "\u0001" + NormalizeText(artist);
+            ulong h = 14695981039346656037UL;
+            foreach (char c in s)
+            {
+                h ^= (byte)c;
+                h *= 1099511628211UL;
+            }
+            long id = (long)(h & 0x7FFFFFFFFFFFFFFFUL);
+            if (id == 0) id = 1;
+            return -id;
         }
 
         public long UnixNow()
@@ -896,7 +1599,9 @@ namespace SeratoBuddy
                 {
                     if (t.Id == cur.Id) continue;
                     if (sameStyle && t.Style != cur.Style) continue;
-                    if (t.Bpm <= 0 && string.IsNullOrEmpty(t.Camelot)) continue;
+                    // A 0 BPM row has not been analysed yet; showing it in the
+                    // "next track" list is not useful and can push good matches down.
+                    if (t.Bpm <= 0) continue;
                     Rec r = MakeRec(t, cur, sessionPlayed);
                     r.Score = 0.45 * r.KeyScore + 0.40 * r.BpmScore + 0.15 * (r.HistoryCount > 0 ? Math.Min(1.0, 0.35 + 0.15 * (r.HistoryCount - 1)) : 0);
                     if (sessionPlayed != null && sessionPlayed.Contains(t.Id)) r.Score *= 0.55;
@@ -932,6 +1637,9 @@ namespace SeratoBuddy
             else if (r.KeyScore <= 0 || string.IsNullOrEmpty(t.Camelot)) keyTxt = Lang.S("调性未知", "Unknown key");
             else keyTxt = Lang.S("调性偏差", "Off key");
             r.Sub = "BPM " + bpmTxt + " · " + keyTxt;
+            int bpmRel = Harmony.BpmRelation(cur.Bpm, t.Bpm);
+            if (bpmRel < 0) r.Sub = Lang.S("半速兼容 · BPM ÷2 · " + keyTxt, "Half-time · BPM ÷2 · " + keyTxt);
+            else if (bpmRel > 0) r.Sub = Lang.S("倍速兼容 · BPM ×2 · " + keyTxt, "Double-time · BPM ×2 · " + keyTxt);
             if (r.HistoryCount > 0) r.Sub += Lang.S(" · 接过 " + r.HistoryCount + " 次", " · " + r.HistoryCount + "× before");
             return r;
         }
