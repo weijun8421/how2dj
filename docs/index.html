@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0b1424">
+  <meta name="description" content="HOW 2 DJ 2.0 — 面向 Serato 与 Rekordbox 的免费开源接歌助手。接歌推荐、Set 编排与倒计时、云端接歌趋势和 Set 分享。">
+  <title>HOW 2 DJ 2.0 · 接歌有提示，整场有安排</title>
+  <link rel="icon" href="https://raw.githubusercontent.com/weijun8421/how2dj/main/app.ico">
+  <link rel="stylesheet" href="site.css">
+</head>
+<body>
+  <div class="ambient a1"></div><div class="ambient a2"></div>
+  <header class="nav-wrap">
+    <nav class="nav">
+      <a class="brand" href="#top" aria-label="HOW 2 DJ 首页"><span class="brand-mark">♪</span><span>HOW 2 DJ</span><b>2.0</b></a>
+      <div class="nav-links">
+        <a href="#mix">接歌</a><a href="#sets">Set</a><a href="#cloud">云端</a><a href="#themes">外观</a><a href="#download">下载</a>
+      </div>
+      <a class="nav-cta" href="https://github.com/weijun8421/how2dj/releases/latest/download/HOW2DJ-v2.0.exe">免费下载 <span>↘</span></a>
+    </nav>
+  </header>
+
+  <main id="top">
+    <section class="hero wrap">
+      <div class="hero-copy reveal">
+        <div class="status-line"><i></i>WINDOWS 10 / 11 · SERATO DJ · REKORDBOX</div>
+        <h1>下一首接什么？<br><span class="grad">先看一眼。</span></h1>
+        <p class="lead">HOW 2 DJ 是挂在桌面上的接歌搭档。它跟着正在播放的歌，告诉你前后接过谁、下一首可以放什么；还能把今晚想放的歌排成一场 Set，到点提醒你切歌。</p>
+        <div class="actions">
+          <a class="btn primary" href="https://github.com/weijun8421/how2dj/releases/latest/download/HOW2DJ-v2.0.exe"><span class="win">⊞</span><span><small>下载 Windows 版</small>HOW 2 DJ 2.0 · 约 0.4 MB</span></a>
+          <a class="btn ghost" href="https://github.com/weijun8421/how2dj/releases/latest">查看 Release <span>↗</span></a>
+        </div>
+        <div class="micro"><span>免费开源</span><span>无需安装</span><span>不用 Python</span><span>登录可选</span></div>
+      </div>
+      <div class="hero-visual reveal">
+        <div class="orbit o1"></div><div class="orbit o2"></div><div class="pulse p1"></div>
+        <figure class="app-frame tilt"><img src="site-assets/app-live.png" width="420" height="636" alt="HOW 2 DJ 正在跟随 Serato 播放 Good Guy"></figure>
+        <div class="float-card fc1"><i></i><div><small>正在播放</small><strong>Good Guy</strong></div><em>37.5 BPM</em></div>
+        <div class="float-card fc2"><small>接歌记忆</small><strong>在 0:24 处接入 Seigfried</strong></div>
+        <div class="float-card fc3"><small>刚完成的接歌</small><strong>Solo <span>→</span> Good Guy <span>→</span> Seigfried</strong></div>
+      </div>
+    </section>
+
+    <section class="strip wrap reveal" aria-label="产品概览">
+      <div><b>02</b><span>数据源<br><small>Serato / Rekordbox</small></span></div>
+      <div><b>06</b><span>本地曲库面板<br><small>前后曲 · 常接 · 推荐 · 查歌</small></span></div>
+      <div><b>01</b><span>Set 时间轴<br><small>排好歌，到点切</small></span></div>
+      <div><b>00</b><span>强制付费门槛<br><small>免费开源，账号可选</small></span></div>
+    </section>
+
+    <section id="mix" class="section wrap">
+      <div class="section-head reveal"><div><span class="eyebrow">PART 01 · LIVE MIX</span><h2>打歌的时候，<br><em>它替你记住上下文。</em></h2></div><p>不用切窗口翻歌单。HOW 2 DJ 读本地曲库与播放记录，把“现在、之前、之后”放在一个小窗里。</p></div>
+      <div class="bento">
+        <article class="card feature big reveal"><div class="icon"><svg viewBox="0 0 24 24"><path d="M5 12h2m3-7v14m4-10v6m4-9v12m3-7h1"/></svg></div><h3>现在放的歌，稳稳接住</h3><p>自动识别 Serato / Rekordbox 正在播放或上一次播放的曲目，显示封面、BPM、调性与曲风。暂停时退回“上一次播放”，恢复后重新跟上。</p><div class="signal"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div></article>
+        <article class="card feature reveal"><div class="icon"><svg viewBox="0 0 24 24"><path d="M4 17V7m6 13V4m6 14V8m4 7V11"/></svg></div><h3>下一首，有依据</h3><p>结合 BPM 接近度、Camelot 调性关系和你自己的接歌习惯排序。同速曲优先，半速 / 倍速兼容曲明确标注。</p><div class="tagrow"><span>同调 8A</span><span>BPM +2.4</span><span>接过 3 次</span></div></article>
+        <article class="card feature reveal"><div class="icon"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h13M17 10l3 2-3 2"/></svg></div><h3>前后曲与常接歌曲</h3><p>上次在这首歌前面放了什么、后面接了哪首，还有每次大概在第几秒切入。刚刚发生的接歌也会立刻记下来。</p><div class="memory"><span>Solo</span><i>→</i><b>Good Guy</b><i>→</i><span>Seigfried</span></div></article>
+        <article class="card feature reveal"><div class="icon"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6"/><path d="M15 15l6 6M10 7v6m-3-3h6"/></svg></div><h3>想找哪首，搜一下</h3><p>歌名、艺人、专辑都能搜。选中曲目会明确标记“非实时”，点“回到现场”马上回到正在播放的那首。</p><span class="pill accent">选中查询 · 不混淆实时状态</span></article>
+        <article class="card feature reveal"><div class="icon"><svg viewBox="0 0 24 24"><path d="M5 5h14v14H5zM8 9h8M8 12h5M8 15h7"/></svg></div><h3>曲风与发现</h3><p>新歌、久未播放、同曲风筛选。自动给曲目归类，也可以右键任意歌曲手动改曲风。</p><div class="tagrow"><span>新歌</span><span>久未播放</span><span>同曲风</span></div></article>
+        <article class="card feature reveal"><div class="icon"><svg viewBox="0 0 24 24"><path d="M5 15c3-7 11-7 14 0M8 17c2-4 6-4 8 0M12 4v3M5 6l2 2M19 6l-2 2"/></svg></div><h3>一只桌面企鹅</h3><p>双击左上角标题，小窗收起成 92×92 的圆形企鹅。想认真排歌时再双击展开，窗口位置和主题都会记住。</p><span class="pill mint">小窗 / 企鹅 两种形态</span></article>
+      </div>
+    </section>
+
+    <section id="sets" class="section set-section">
+      <div class="wrap">
+        <div class="section-head reveal"><div><span class="eyebrow">PART 02 · SET STUDIO</span><h2>把今晚想放的歌，<br><em>排成一条清清楚楚的路线。</em></h2></div><p>从一个风格合集，到临时起意的“今晚就想放这些”。Set 不只是歌单，它更关心每首歌准备放多久、下一次切歌在什么时候。</p></div>
+        <div class="set-grid">
+          <div class="set-steps reveal">
+            <div class="step"><b>01</b><div><h3>从曲库挑歌入列</h3><p>添加当前歌曲，或打开搜索窗口按歌名、艺人、专辑查找。曲库里的真实封面、BPM 和调性会一起带进来。</p></div></div>
+            <div class="step"><b>02</b><div><h3>调整顺序与播放时长</h3><p>上下移动决定出场顺序，表格里的“切歌(秒)”可以直接改。计划切歌时间会即时重算。</p></div></div>
+            <div class="step"><b>03</b><div><h3>开始本场，看见倒计时</h3><p>时间轴显示每首的计划切歌时刻，底部持续提示当前歌、下一首和剩余时间，整场进度条同步推进。</p></div></div>
+            <div class="step"><b>04</b><div><h3>发布、浏览、导入</h3><p>把 Set 公开到云端，别人可以看曲目和切歌点并导入；你也可以把喜欢的公共 Set 带回来继续改。</p></div></div>
+          </div>
+          <div class="set-shot reveal"><figure><img src="site-assets/set-studio.png" width="1000" height="740" alt="HOW 2 DJ Set 管理与时间轴"></figure><div class="shot-glow"></div></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="cloud" class="section wrap">
+      <div class="section-head reveal"><div><span class="eyebrow">PART 03 · CLOUD & COMMUNITY</span><h2>你的接歌经验，<br><em>也能帮到下一位 DJ。</em></h2></div><p>登录完全可选，本地功能不受影响。登录后可以同步自己的配置与历史，也能看到其他 DJ 在同一首歌之后的真实选择。</p></div>
+      <div class="cloud-grid">
+        <article class="cloud-card wide reveal"><div class="cloud-copy"><span class="pill accent">跨用户聚合推荐</span><h3>这首歌之后，<br>大家下一首常接什么？</h3><p>推荐来自登录用户主动上传的实际切歌记录。服务端只返回聚合结果，例如常接曲目、多少位 DJ 这样接过、平均在几分几秒接入；不会展示别人的原始接歌明细。</p><div class="stats"><div><b>9</b><small>位 DJ 的共同选择</small></div><div><b>98.5s</b><small>平均接入位置示例</small></div><div><b>本地有歌</b><small>直接关联曲库与封面</small></div></div></div><figure class="cloud-preview"><img src="site-assets/public-sets.png" width="1000" height="740" alt="公共 Set 预览与统计"></figure></article>
+        <article class="cloud-card reveal"><div class="cloud-icon">⇄</div><h3>配置同步</h3><p>主题、语言、数据源、曲风修改、置顶和窗口大小，可以上传到自己的云端账号，换一台机器再下载回来。</p></article>
+        <article class="cloud-card reveal"><div class="cloud-icon">↑</div><h3>历史备份</h3><p>登录后可以把手头的接歌记录上传。每次事件带唯一 ID，服务端去重，重复上传不会重复计数。</p></article>
+        <article class="cloud-card reveal"><div class="cloud-icon">◎</div><h3>公开你的 Set</h3><p>选择公开后，别的 DJ 可以浏览你的曲序、风格与计划切歌时间；不想公开时，重新发布为私有即可从公共列表移除。</p></article>
+      </div>
+    </section>
+
+    <section id="themes" class="section wrap">
+      <div class="theme-copy reveal"><span class="eyebrow">PART 04 · LOOK & FEEL</span><h2>白天奶油纸，<br><em>入夜切到午夜蓝。</em></h2><p>两套完整主题，不是简单反色。奶油纸是温暖纸张与焦糖橙；暗色是午夜蓝底、深海军蓝卡片和天蓝强调色。中英文界面都完整适配，设置、Set、搜索和账号窗口采用同一套语言。</p><ul class="ticks"><li>无边框圆角窗口，可隐藏标题栏干扰</li><li>矢量设置图标与清晰的选中 / 悬停 / 按下反馈</li><li>中文 / English 一键切换</li><li>可置顶、可缩放，位置与大小自动记住</li></ul></div>
+      <div class="theme-shots reveal"><figure class="light"><img src="site-assets/settings-cream.png" width="580" height="720" alt="奶油纸主题设置窗口"><figcaption><span></span>奶油纸 · 暖橙</figcaption></figure><figure class="dark"><img src="site-assets/settings-dark.png" width="580" height="720" alt="午夜蓝主题设置窗口"><figcaption><span></span>午夜蓝 · 天蓝</figcaption></figure></div>
+    </section>
+
+    <section id="download" class="download-section wrap">
+      <div class="download-card reveal">
+        <div class="download-main"><span class="eyebrow">READY FOR YOUR NEXT SET?</span><h2>下一场 Set，<br>从 HOW 2 DJ 2.0 开始。</h2><p>一个约 0.4 MB 的原生 Windows 小程序。开源、免费，不用安装运行环境，也不用导入额外曲库。</p><div class="actions"><a class="btn primary light" href="https://github.com/weijun8421/how2dj/releases/latest/download/HOW2DJ-v2.0.exe"><span class="win">⊞</span><span><small>立即下载</small>HOW2DJ-v2.0.exe</span></a><a class="btn ghost light" href="https://github.com/weijun8421/how2dj/releases/latest/download/HOW2DJ-v2.0-portable.zip">便携压缩包 <span>↗</span></a></div></div>
+        <div class="download-info"><div><span>系统</span><b>Windows 10 / 11 x64</b></div><div><span>运行环境</span><b>.NET Framework 4.8（系统自带）</b></div><div><span>支持软件</span><b>Serato DJ Lite / Pro · Rekordbox 6 / 7</b></div><div><span>版本</span><b>v2.0 · 2026-12-26</b></div></div>
+      </div>
+    </section>
+
+    <section class="faq wrap">
+      <span class="eyebrow reveal">BEFORE YOU MIX</span><h2 class="reveal">开始之前，可能想知道</h2>
+      <div class="faq-grid">
+        <details class="reveal"><summary>需要安装 Python、插件或运行库吗？</summary><p>不需要。程序是原生 .NET Framework WinForms 应用，Win10 / 11 自带所需运行环境，也不需要安装 Serato 或 Rekordbox 插件。</p></details>
+        <details class="reveal"><summary>不登录账号能用吗？</summary><p>可以。实时跟随、前后曲、常接歌曲、下一首推荐、搜索和本地 Set 全部可用。账号只用于可选的配置同步、历史上传、跨用户推荐和 Set 分享。</p></details>
+        <details class="reveal"><summary>HOW 2 DJ 会修改我的曲库吗？</summary><p>不会。Serato 曲库以只读方式打开；没有 WAL 日志时使用只读 immutable 模式。Rekordbox 曲库同样只读。播放状态另外通过 Windows 音频会话做暂停 / 恢复判断。</p></details>
+        <details class="reveal"><summary>推荐会暴露我的私人接歌记录吗？</summary><p>不会。原始接歌事件受数据库行级权限保护，只允许本人读取。其他用户看到的是服务端生成的匿名聚合结果：下一首是谁、多少位 DJ、占比和平均接入时间。</p></details>
+        <details class="reveal"><summary>为什么 Rekordbox 的历史有时会晚一点？</summary><p>Rekordbox 官方 HISTORY 通常要播放一段时间才会写入，EXPORT 模式下甚至不写。实时当前曲目来自界面状态，本地的接歌补充记录会在程序运行时先行更新，官方历史到达后再去重。</p></details>
+        <details class="reveal"><summary>Mac 版什么时候有？</summary><p>目前发布的是 Windows 版。现有核心逻辑可以复用，但界面、媒体库与签名分发都需要单独适配，完成后再正式公布。</p></details>
+      </div>
+    </section>
+  </main>
+
+  <footer><div class="wrap foot"><div><a class="brand" href="#top"><span class="brand-mark">♪</span><span>HOW 2 DJ</span><b>2.0</b></a><p>一个 DJ 新手做给自己、也分享给同好的接歌小工具。</p></div><div class="foot-links"><div><b>项目</b><a href="https://github.com/weijun8421/how2dj">GitHub 源码</a><a href="https://github.com/weijun8421/how2dj/releases">全部版本</a><a href="https://github.com/weijun8421/how2dj/issues">问题与建议</a></div><div><b>文档</b><a href="https://github.com/weijun8421/how2dj#readme">使用说明</a><a href="https://github.com/weijun8421/how2dj/blob/main/README_EN.md">English README</a><a href="https://github.com/weijun8421/how2dj/blob/main/LICENSE">MIT License</a></div></div></div><div class="wrap legal"><span>HOW 2 DJ is an independent open-source project. Serato and Rekordbox are trademarks of their respective owners.</span><span>© 2026 HOW2DJ · Made for DJs who are still learning.</span></div></footer>
+  <script src="site.js"></script>
+</body></html>

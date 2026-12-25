@@ -8,7 +8,7 @@
 
 Next track? Take a quick look.
 
-[中文](README.md) | [English](README_EN.md)
+[Homepage](https://weijun8421.github.io/how2dj/) | [中文](README.md) | [English](README_EN.md)
 
 ![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-0078D4)
 ![.NET](https://img.shields.io/badge/.NET-Framework%204.8-512BD4)
@@ -20,14 +20,30 @@ Next track? Take a quick look.
 
 ![HOW 2 DJ promo overview](docs/promo/en/00-overview.png)
 
-## v1.1 update
+## What's new in v2.0
+
+![HOW 2 DJ v2.0: suggestions, Set studio and cloud sharing](docs/promo/08-v2.0-overview.png)
+
+- **Optional cloud account**: sign up, verify your email, sign in and out; back up appearance and library preferences and upload your own transition history.
+- **Crowd-based next-track suggestions**: see what other DJs actually mix into after a track, how many DJs do it and their average cue-in time. Tracks missing from your local library are clearly marked.
+- **Set studio**: create and name sets, add the current track or search your library, reorder tracks and set the planned play time for each one.
+- **Live set timeline**: once a set starts, see every planned cut time plus the current track, next track, countdown and overall progress.
+- **Publish and import sets**: publish your sets publicly, preview other DJs' sets with style, duration and planned cuts, then import a copy locally.
+- **Redesigned interface**: midnight-blue dark theme with an azure accent, warm cream-paper light theme, vector settings icon, separate hover/pressed states and a purpose-built Set workspace.
+- **Separate sign-in and registration flows**: sign-in only asks for email and password; password confirmation appears only while creating an account.
+- **More reliable Serato tracking**: read-only `immutable` fallback when WAL sidecars are absent, plus Windows audio-session detection so pause falls back to Last played and resume returns to Now playing.
+- **Immediate local mix memory**: a new transition appears in Frequent and next-track scoring without waiting for Serato to finalise the history row.
+
+![v2.0 Set studio](docs/promo/09-v2.0-set.png)
+
+![v2.0 cloud and public sets](docs/promo/10-v2.0-cloud.png)
+
+<details>
+<summary>v1.1: Serato / Rekordbox dual source</summary>
 
 ![HOW 2 DJ v1.1: Serato / Rekordbox dual source](docs/promo/07-v1.1-rekordbox.png)
 
-- Added **Rekordbox 6 / 7** support: library reading, live deck detection, previous/next and frequent transitions.
-- Choose **Auto / Serato / Rekordbox** in Settings, or change the library path manually.
-- Rekordbox now keeps a local transition fallback, so previous/next updates even in **EXPORT mode**.
-- Previous / next prefers the latest complete occurrence; live tracking updates in about 0.7 seconds.
+</details>
 
 ## What is it
 
@@ -52,6 +68,10 @@ Serato data is read from `master.sqlite`; Rekordbox data is read from `master.db
 - **Source**: auto-detects the running app, or pick Serato / Rekordbox manually in Settings; the library path can also be changed.
 - **Settings**: switch the data source, change the library path, change where the history/settings file is stored, switch themes, switch language, open About.
 - **Window**: borderless rounded window, resize from edges/corners, remembered position and size, optional always-on-top.
+- **Cloud suggestions**: the Cloud tab aggregates real next-track choices from other users, including DJ count and average cue-in time.
+- **Set management**: create, rename or delete sets; add the current track or search the library; reorder or remove tracks; edit planned play time; start and stop a set.
+- **Public sets**: browse, preview and import shared sets, or publish and update your own.
+- **Optional sync**: every local feature works without an account. Signing in is only needed for cloud backup, recommendations and sharing.
 
 ## Screenshots
 
@@ -68,7 +88,7 @@ Chinese screenshots are in [`docs/images/`](docs/images/) and [`README.md`](READ
 ## Quick start
 
 1. Open Serato DJ Lite / Pro or Rekordbox 6 / 7 once so a library exists.
-2. Download and double-click [`release/HOW2DJ.exe`](release/HOW2DJ.exe) (no installer).
+2. Download and double-click [`release/HOW2DJ.exe`](release/HOW2DJ.exe) (no installer), or grab `HOW2DJ-v2.0.exe` from [GitHub Releases](https://github.com/weijun8421/how2dj/releases/latest).
 3. Play a track in the app; the widget follows automatically. The app picks the running app in the background; if both are open, choose **Settings → Source** manually.
 
 **Requirements**

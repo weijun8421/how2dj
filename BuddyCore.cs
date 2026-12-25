@@ -8,6 +8,7 @@ using System.Drawing.Imaging;
 using System.Globalization;
 using System.IO;
 using System.Runtime.InteropServices;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Web.Script.Serialization;
@@ -51,6 +52,8 @@ namespace SeratoBuddy
         public string Genre = "";
         public string FilePath = "";
         public string Style = "";
+        public string Isrc = "";
+        public string CloudKey = "";
     }
 
     public class Rec
@@ -78,6 +81,33 @@ namespace SeratoBuddy
         public long TrackId;
         public long Time;
         public int Session;
+    }
+
+    public class SetItem
+    {
+        public string TrackKey = "";
+        public long LocalTrackId;
+        public string Title = "";
+        public string Artist = "";
+        public string Album = "";
+        public double Bpm;
+        public string Key = "";
+        public double LengthSeconds;
+        public double PlaySeconds = 180;
+    }
+
+    public class MixSet
+    {
+        public string LocalId = "";
+        public string CloudId = "";
+        public string Title = "";
+        public string Description = "";
+        public string Style = "";
+        public string Author = "";
+        public bool IsPublic;
+        public long UpdatedAt;
+        public string PublishedAt = "";
+        public List<SetItem> Items = new List<SetItem>();
     }
 
     public class HistoryStore
@@ -120,40 +150,69 @@ namespace SeratoBuddy
 
         private const int SQLITE_OK = 0;
         private const int SQLITE_ROW = 100;
+        private const int SQLITE_OPEN_READONLY = 1;
+        private const int SQLITE_OPEN_URI = 0x40;
 
         public static List<string[]> Query(string path, string sql)
         {
-            List<string[]> rows = new List<string[]>();
-            IntPtr db;
-            int rc = sqlite3_open_v2(Encoding.UTF8.GetBytes(path + "\0"), out db, 1, IntPtr.Zero);
-            if (rc != SQLITE_OK) throw new Exception(Lang.S("无法打开 Serato 数据库 (", "Cannot open Serato database (") + rc + ")");
-            try
+            // Serato 曲库使用 WAL 日志。Serato 没运行时 -wal / -shm 通常不存在，
+            // 普通只读连接在部分环境下会以 SQLITE_CANTOPEN (14) 打开失败。
+            // 没有活动日志时用 immutable=1 只读主库；有日志时正常只读，失败再回退。
+            bool immutable = !(File.Exists(path + "-wal") && File.Exists(path + "-shm"));
+            int lastRc = 0;
+            for (int attempt = 0; attempt < 2; attempt++)
             {
-                IntPtr st;
-                rc = sqlite3_prepare_v2(db, Encoding.UTF8.GetBytes(sql + "\0"), -1, out st, IntPtr.Zero);
-                if (rc != SQLITE_OK) throw new Exception(Lang.S("查询失败 (", "Query failed (") + rc + ")");
-                try
+                string target = path;
+                int flags = SQLITE_OPEN_READONLY;
+                if (immutable)
                 {
-                    int cols = sqlite3_column_count(st);
-                    while (sqlite3_step(st) == SQLITE_ROW)
+                    try
                     {
-                        string[] row = new string[cols];
-                        for (int i = 0; i < cols; i++)
-                        {
-                            IntPtr p = sqlite3_column_text(st, i);
-                            if (p == IntPtr.Zero) { row[i] = null; continue; }
-                            int len = sqlite3_column_bytes(st, i);
-                            byte[] buf = new byte[len];
-                            Marshal.Copy(p, buf, 0, len);
-                            row[i] = Encoding.UTF8.GetString(buf);
-                        }
-                        rows.Add(row);
+                        target = new Uri(Path.GetFullPath(path)).AbsoluteUri + "?mode=ro&immutable=1";
+                        flags |= SQLITE_OPEN_URI;
                     }
+                    catch { immutable = false; target = path; flags = SQLITE_OPEN_READONLY; }
                 }
-                finally { sqlite3_finalize(st); }
+
+                IntPtr db;
+                int rc = sqlite3_open_v2(Encoding.UTF8.GetBytes(target + "\0"), out db, flags, IntPtr.Zero);
+                if (rc == SQLITE_OK)
+                {
+                    try
+                    {
+                        List<string[]> rows = new List<string[]>();
+                        IntPtr st;
+                        rc = sqlite3_prepare_v2(db, Encoding.UTF8.GetBytes(sql + "\0"), -1, out st, IntPtr.Zero);
+                        if (rc == SQLITE_OK)
+                        {
+                            try
+                            {
+                                int cols = sqlite3_column_count(st);
+                                while (sqlite3_step(st) == SQLITE_ROW)
+                                {
+                                    string[] row = new string[cols];
+                                    for (int i = 0; i < cols; i++)
+                                    {
+                                        IntPtr p = sqlite3_column_text(st, i);
+                                        if (p == IntPtr.Zero) { row[i] = null; continue; }
+                                        int len = sqlite3_column_bytes(st, i);
+                                        byte[] buf = new byte[len];
+                                        Marshal.Copy(p, buf, 0, len);
+                                        row[i] = Encoding.UTF8.GetString(buf);
+                                    }
+                                    rows.Add(row);
+                                }
+                            }
+                            finally { sqlite3_finalize(st); }
+                            return rows;
+                        }
+                    }
+                    finally { sqlite3_close(db); }
+                }
+                lastRc = rc;
+                immutable = !immutable;
             }
-            finally { sqlite3_close(db); }
-            return rows;
+            throw new Exception(Lang.S("查询失败 (", "Query failed (") + lastRc + ")");
         }
     }
 
@@ -277,6 +336,17 @@ namespace SeratoBuddy
         public List<LocalPlay> RbPlays = new List<LocalPlay>();
         public int RbNextSession = 1;
         public Dictionary<long, long> EntryAsset = new Dictionary<long, long>();
+        public List<MixSet> Sets = new List<MixSet>();
+        public string ActiveSetId = "";
+        public long ActiveSetStartUnix;
+        public string CloudAccessTokenEnc = "";
+        public string CloudRefreshTokenEnc = "";
+        public long CloudExpiresAt;
+        public string CloudUserId = "";
+        public string CloudEmail = "";
+        public string CloudDisplayName = "";
+        public long CloudConfigUpdatedAt;
+        public long CloudLastSyncUnix;
         public bool TopMost = true;
         public bool LightTheme = false;
         public string Language = "zh";
@@ -294,6 +364,7 @@ namespace SeratoBuddy
         private long _prevPrimaryAsset;
         private Dictionary<string, Track> _byTitleArtist = new Dictionary<string, Track>();
         private Dictionary<string, Track> _byTitleOnly = new Dictionary<string, Track>();
+        private Dictionary<string, Track> _byCloudKey = new Dictionary<string, Track>();
         private HashSet<long> _rbSessionPlayed = new HashSet<long>();
         private long _rbLastHistoryTrackId;
         private Track _rbLastTrack;
@@ -303,6 +374,7 @@ namespace SeratoBuddy
         private long _lastLibLoad;
         private int _libTick;
         private long _dbStamp;
+        private int _seratoSilentTicks;
         public string DefaultStatePath = "";
 
         public bool IsRekordbox
@@ -567,6 +639,7 @@ namespace SeratoBuddy
             Dictionary<long, Track> byId = new Dictionary<long, Track>();
             Dictionary<string, Track> byTitleArtist = new Dictionary<string, Track>();
             Dictionary<string, Track> byTitle = new Dictionary<string, Track>();
+            Dictionary<string, Track> byCloudKey = new Dictionary<string, Track>();
             LastError = "";
             if (!IsRekordbox)
             {
@@ -604,6 +677,8 @@ namespace SeratoBuddy
                         t.Style = Styles.Classify(t, StyleOverride);
                         if (t.Name.Length == 0 && t.PortableId.Length == 0) continue;
                         if (t.Name.Length == 0) t.Name = Path.GetFileNameWithoutExtension(t.PortableId);
+                        t.Isrc = "";
+                        t.CloudKey = CloudKeyFor(t);
                         list.Add(t);
                         byId[t.Id] = t;
                     }
@@ -618,7 +693,7 @@ namespace SeratoBuddy
                         "select cast(c.ID as text), coalesce(c.Title,''), coalesce(ar.Name,''), coalesce(al.Name,''), " +
                         "coalesce(k.ScaleName,''), cast(coalesce(c.BPM,0) as text), cast(coalesce(c.Length,0) as text), " +
                         "cast(coalesce(c.DJPlayCount,0) as text), coalesce(c.DateCreated,''), coalesce(c.FolderPath,''), " +
-                        "coalesce(c.FileNameL,''), coalesce(g.Name,'') " +
+                        "coalesce(c.FileNameL,''), coalesce(g.Name,''), coalesce(c.ISRC,'') " +
                         "from djmdContent c " +
                         "left join djmdArtist ar on ar.ID = c.ArtistID " +
                         "left join djmdAlbum al on al.ID = c.AlbumID " +
@@ -651,10 +726,12 @@ namespace SeratoBuddy
                         else t.FilePath = fileName;
                         t.PortableId = fileName;
                         t.Genre = r[11] ?? "";
+                        t.Isrc = (r[12] ?? "").Trim();
                         t.Camelot = Harmony.ToCamelot(t.Key);
                         t.Style = Styles.Classify(t, StyleOverride);
                         if (t.Name.Length == 0) t.Name = Path.GetFileNameWithoutExtension(t.FilePath);
                         if (t.Name.Length == 0) continue;
+                        t.CloudKey = CloudKeyFor(t);
                         list.Add(t);
                         byId[t.Id] = t;
                     }
@@ -671,10 +748,16 @@ namespace SeratoBuddy
                 string k = nt + "\u0001" + na;
                 if (!byTitleArtist.ContainsKey(k)) byTitleArtist[k] = t;
             }
+            foreach (Track t in list)
+            {
+                if (!string.IsNullOrEmpty(t.CloudKey) && !byCloudKey.ContainsKey(t.CloudKey))
+                    byCloudKey[t.CloudKey] = t;
+            }
             Library = list;
             ById = byId;
             _byTitleArtist = byTitleArtist;
             _byTitleOnly = byTitle;
+            _byCloudKey = byCloudKey;
             DataVersion++;
         }
 
@@ -687,6 +770,28 @@ namespace SeratoBuddy
                 if (char.IsLetterOrDigit(c)) sb.Append(char.ToLowerInvariant(c));
             }
             return sb.ToString();
+        }
+
+        public static string CloudKeyFor(string title, string artist)
+        {
+            string nt = NormalizeText(title);
+            string na = NormalizeText(artist);
+            if (nt.Length == 0 && na.Length == 0) return "";
+            string raw = nt + "\u0001" + na;
+            using (SHA1 sha = SHA1.Create())
+            {
+                byte[] hash = sha.ComputeHash(Encoding.UTF8.GetBytes(raw));
+                StringBuilder sb = new StringBuilder(3 + hash.Length * 2);
+                sb.Append("ht:");
+                for (int i = 0; i < hash.Length; i++) sb.Append(hash[i].ToString("x2", CultureInfo.InvariantCulture));
+                return sb.ToString();
+            }
+        }
+
+        public static string CloudKeyFor(Track t)
+        {
+            if (t == null) return "";
+            return CloudKeyFor(t.Name, t.Artist);
         }
 
         private static long ParseRekordboxDate(string s)
@@ -789,6 +894,15 @@ namespace SeratoBuddy
                         trans[key] = c + 1;
                     }
                     last[sid] = aid;
+                }
+                // Serato only finalises a history row after the track ends; include local
+                // observations so the just-mixed transition appears immediately.
+                foreach (KeyValuePair<string, List<double>> kv in Mix)
+                {
+                    int local = kv.Value != null ? kv.Value.Count : 0;
+                    int c;
+                    trans.TryGetValue(kv.Key, out c);
+                    if (local > c) trans[kv.Key] = local;
                 }
             }
             catch { }
@@ -1001,6 +1115,425 @@ namespace SeratoBuddy
             return res;
         }
 
+        public Track FindByCloudKey(string key)
+        {
+            if (string.IsNullOrEmpty(key)) return null;
+            Track t;
+            if (_byCloudKey.TryGetValue(key, out t)) return t;
+            return null;
+        }
+
+        public double SuggestedPlaySeconds(Track t)
+        {
+            if (t == null) return 180;
+            string id = t.Id.ToString(CultureInfo.InvariantCulture);
+            double sec;
+            if (LastSec.TryGetValue(id, out sec) && sec >= 20 && sec < 3600) return Math.Round(sec);
+            double len = t.LengthMs / 1000.0;
+            if (len <= 0) return 180;
+            double guess = Math.Min(180, Math.Max(45, len * 0.5));
+            return Math.Round(guess);
+        }
+
+        public string CloudAccessToken
+        {
+            get { return CloudSecrets.Unprotect(CloudAccessTokenEnc); }
+        }
+
+        public string CloudRefreshToken
+        {
+            get { return CloudSecrets.Unprotect(CloudRefreshTokenEnc); }
+        }
+
+        public bool IsCloudLoggedIn
+        {
+            get { return !string.IsNullOrEmpty(CloudRefreshTokenEnc) && !string.IsNullOrEmpty(CloudUserId); }
+        }
+
+        public void CloudStoreSession(CloudAuthResult r)
+        {
+            if (r == null || !r.Ok || string.IsNullOrEmpty(r.AccessToken)) return;
+            CloudAccessTokenEnc = CloudSecrets.Protect(r.AccessToken);
+            CloudRefreshTokenEnc = CloudSecrets.Protect(r.RefreshToken);
+            CloudExpiresAt = r.ExpiresAtUnix;
+            if (!string.IsNullOrEmpty(r.UserId)) CloudUserId = r.UserId;
+            if (!string.IsNullOrEmpty(r.Email)) CloudEmail = r.Email;
+            if (string.IsNullOrEmpty(CloudDisplayName) && CloudEmail.Length > 0)
+            {
+                int at = CloudEmail.IndexOf('@');
+                CloudDisplayName = at > 0 ? CloudEmail.Substring(0, at) : CloudEmail;
+            }
+            SaveState();
+        }
+
+        public bool CloudEnsureToken(out string error)
+        {
+            error = "";
+            if (!IsCloudLoggedIn)
+            {
+                error = Lang.S("请先登录云端账号", "Please sign in first");
+                return false;
+            }
+            if (!string.IsNullOrEmpty(CloudAccessTokenEnc) && CloudExpiresAt > UnixNow() + 60) return true;
+            string refresh = CloudRefreshToken;
+            if (string.IsNullOrEmpty(refresh))
+            {
+                error = Lang.S("登录状态已失效，请重新登录", "Session expired — please sign in again");
+                return false;
+            }
+            CloudAuthResult r = CloudClient.Refresh(refresh);
+            if (!r.Ok)
+            {
+                error = r.Error;
+                return false;
+            }
+            CloudStoreSession(r);
+            return true;
+        }
+
+        public void CloudLogout(out string error)
+        {
+            error = "";
+            string token = CloudAccessToken;
+            if (!string.IsNullOrEmpty(token))
+            {
+                CloudClient c = new CloudClient(token);
+                c.SignOut(out error);
+            }
+            CloudAccessTokenEnc = "";
+            CloudRefreshTokenEnc = "";
+            CloudExpiresAt = 0;
+            CloudUserId = "";
+            CloudEmail = "";
+            SaveState();
+        }
+
+        public Dictionary<string, object> BuildCloudConfig()
+        {
+            Dictionary<string, object> d = new Dictionary<string, object>();
+            d["version"] = 1;
+            d["light"] = LightTheme;
+            d["lang"] = Language;
+            d["topMost"] = TopMost;
+            d["sourceMode"] = SourceMode;
+            d["winW"] = WinW;
+            d["winH"] = WinH;
+            d["styles"] = new Dictionary<string, string>(StyleOverride);
+            return d;
+        }
+
+        public void ApplyCloudConfig(Dictionary<string, object> cfg)
+        {
+            if (cfg == null) return;
+            object v;
+            if (cfg.TryGetValue("light", out v) && v is bool) LightTheme = (bool)v;
+            if (cfg.TryGetValue("lang", out v) && v != null)
+            {
+                string lang = v.ToString();
+                if (lang == "en" || lang == "zh") Language = lang;
+            }
+            if (cfg.TryGetValue("topMost", out v) && v is bool) TopMost = (bool)v;
+            if (cfg.TryGetValue("winW", out v) && v != null) WinW = (int)Convert.ToInt64(v, CultureInfo.InvariantCulture);
+            if (cfg.TryGetValue("winH", out v) && v != null) WinH = (int)Convert.ToInt64(v, CultureInfo.InvariantCulture);
+            bool stylesChanged = false;
+            if (cfg.TryGetValue("styles", out v) && v is Dictionary<string, object>)
+            {
+                StyleOverride.Clear();
+                foreach (KeyValuePair<string, object> kv in (Dictionary<string, object>)v)
+                    if (kv.Value != null) StyleOverride[kv.Key] = kv.Value.ToString();
+                stylesChanged = true;
+            }
+            string newSourceMode = SourceMode;
+            if (cfg.TryGetValue("sourceMode", out v) && v != null)
+            {
+                string sm = v.ToString();
+                if (sm == "auto" || sm == "serato" || sm == "rekordbox") newSourceMode = sm;
+            }
+            bool sourceModeChanged = newSourceMode != SourceMode;
+            if (sourceModeChanged) SetSourceMode(newSourceMode);
+            else if (stylesChanged) LoadLibrary();
+            SaveState();
+        }
+
+        public bool CloudUploadConfig(out string error)
+        {
+            error = "";
+            if (!CloudEnsureToken(out error)) return false;
+            CloudClient c = new CloudClient(CloudAccessToken);
+            if (!c.PutSettings(CloudUserId, BuildCloudConfig(), out error)) return false;
+            CloudConfigUpdatedAt = UnixNow();
+            SaveState();
+            return true;
+        }
+
+        public bool CloudDownloadConfig(out string error)
+        {
+            error = "";
+            if (!CloudEnsureToken(out error)) return false;
+            CloudClient c = new CloudClient(CloudAccessToken);
+            CloudSettingsResult r = c.GetSettings(CloudUserId);
+            if (!r.Ok) { error = r.Error; return false; }
+            if (!r.Found)
+            {
+                error = Lang.S("云端还没有保存过配置", "No settings saved in the cloud yet");
+                return false;
+            }
+            ApplyCloudConfig(r.Config);
+            CloudConfigUpdatedAt = r.UpdatedAtUnix;
+            SaveState();
+            return true;
+        }
+
+        private static string IsoFromUnix(long unix)
+        {
+            if (unix <= 0) unix = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+            return DateTimeOffset.FromUnixTimeSeconds(unix).UtcDateTime.ToString("o", CultureInfo.InvariantCulture);
+        }
+
+        private static void PutCloudTrack(Dictionary<string, Dictionary<string, object>> tracks,
+            string key, string title, string artist, string album, double bpm, string keyName, string isrc, double lengthMs, string source)
+        {
+            if (string.IsNullOrEmpty(key)) return;
+            Dictionary<string, object> d;
+            if (!tracks.TryGetValue(key, out d))
+            {
+                d = new Dictionary<string, object>();
+                d["track_key"] = key;
+                d["title"] = "";
+                d["artist"] = "";
+                d["album"] = "";
+                d["bpm"] = 0.0;
+                d["key"] = "";
+                d["isrc"] = "";
+                d["duration_ms"] = 0.0;
+                d["source"] = "";
+                tracks[key] = d;
+            }
+            if (!string.IsNullOrEmpty(title)) d["title"] = title;
+            if (!string.IsNullOrEmpty(artist)) d["artist"] = artist;
+            if (!string.IsNullOrEmpty(album)) d["album"] = album;
+            if (bpm > 0) d["bpm"] = bpm;
+            if (!string.IsNullOrEmpty(keyName)) d["key"] = keyName;
+            if (!string.IsNullOrEmpty(isrc)) d["isrc"] = isrc;
+            if (lengthMs > 0) d["duration_ms"] = lengthMs;
+            if (!string.IsNullOrEmpty(source)) d["source"] = source;
+        }
+
+        private static Dictionary<string, object> MakeCloudEvent(string id, string source,
+            string fromKey, string toKey, double seconds, long timeUnix, string sessionId)
+        {
+            Dictionary<string, object> e = new Dictionary<string, object>();
+            e["client_event_id"] = id;
+            e["track_key"] = fromKey;
+            e["next_track_key"] = toKey;
+            e["transition_seconds"] = Math.Round(seconds, 2);
+            e["played_at"] = IsoFromUnix(timeUnix);
+            e["session_id"] = sessionId ?? "";
+            e["source"] = source ?? "";
+            return e;
+        }
+
+        private int BuildSeratoCloudHistory(List<Dictionary<string, object>> events,
+            Dictionary<string, Dictionary<string, object>> tracks)
+        {
+            if (!File.Exists(SeratoDbPath)) return 0;
+            int added = 0;
+            try
+            {
+                List<string[]> rows = Sqlite.Query(SeratoDbPath,
+                    "select cast(id as text), cast(coalesce(session_id,0) as text), cast(coalesce(asset_id,0) as text), " +
+                    "cast(coalesce(start_time,0) as text), cast(coalesce(end_time,0) as text), coalesce(name,''), " +
+                    "coalesce(artist,''), coalesce(album,''), cast(coalesce(bpm,0) as text), coalesce(key,'') " +
+                    "from history_entry where played=1 and coalesce(asset_id,0)>0 " +
+                    "order by session_id asc, case when coalesce(start_time,0)>0 then start_time else end_time end asc, id asc");
+                string curSid = null;
+                string[] prev = null;
+                foreach (string[] r in rows)
+                {
+                    string sid = r[1] ?? "";
+                    if (sid != curSid)
+                    {
+                        curSid = sid;
+                        prev = null;
+                    }
+                    if (prev != null)
+                    {
+                        long prevStart = ParseLong(prev[3]);
+                        long curStart = ParseLong(r[3]);
+                        if (curStart > 0)
+                        {
+                            double sec = curStart - prevStart;
+                            if (sec <= 0)
+                            {
+                                long prevEnd = ParseLong(prev[4]);
+                                if (prevEnd > prevStart) sec = prevEnd - prevStart;
+                            }
+                            if (sec > 0)
+                            {
+                                string fromKey = CloudKeyFor(prev[5], prev[6]);
+                                string toKey = CloudKeyFor(r[5], r[6]);
+                                if (fromKey.Length > 0 && toKey.Length > 0 && prev[2] != r[2])
+                                {
+                                    PutCloudTrack(tracks, fromKey, prev[5], prev[6], prev[7], ParseDouble(prev[8]), prev[9], "", 0, "serato");
+                                    PutCloudTrack(tracks, toKey, r[5], r[6], r[7], ParseDouble(r[8]), r[9], "", 0, "serato");
+                                    string id = "serato:" + sid + ":" + prev[0] + ":" + r[0];
+                                    events.Add(MakeCloudEvent(id, "serato", fromKey, toKey, sec, curStart, "serato-" + sid));
+                                    added++;
+                                }
+                            }
+                        }
+                    }
+                    prev = r;
+                }
+            }
+            catch { }
+            return added;
+        }
+
+        private Dictionary<long, Track> LoadRekordboxMetaForIds(HashSet<long> ids)
+        {
+            Dictionary<long, Track> map = new Dictionary<long, Track>();
+            if (ids == null || ids.Count == 0) return map;
+            if (IsRekordbox)
+            {
+                foreach (long id in ids)
+                {
+                    Track t;
+                    if (ById.TryGetValue(id, out t)) map[id] = t;
+                }
+            }
+            if (File.Exists(RekordboxDbPath))
+            {
+                List<long> list = new List<long>();
+                foreach (long id in ids) if (!map.ContainsKey(id)) list.Add(id);
+                for (int start = 0; start < list.Count; start += 500)
+                {
+                    StringBuilder inList = new StringBuilder();
+                    for (int i = start; i < list.Count && i < start + 500; i++)
+                    {
+                        if (inList.Length > 0) inList.Append(',');
+                        inList.Append(list[i].ToString(CultureInfo.InvariantCulture));
+                    }
+                    try
+                    {
+                        List<string[]> rows = RekordboxSqlite.Query(RekordboxDbPath,
+                            "select cast(c.ID as text), coalesce(c.Title,''), coalesce(ar.Name,''), coalesce(al.Name,''), " +
+                            "cast(coalesce(c.BPM,0) as text), coalesce(k.ScaleName,''), coalesce(c.ISRC,'') " +
+                            "from djmdContent c left join djmdArtist ar on ar.ID=c.ArtistID " +
+                            "left join djmdAlbum al on al.ID=c.AlbumID left join djmdKey k on k.ID=c.KeyID " +
+                            "where c.ID in (" + inList.ToString() + ")");
+                        foreach (string[] r in rows)
+                        {
+                            Track t = new Track();
+                            t.Id = ParseLong(r[0]);
+                            t.Name = r[1] ?? "";
+                            t.Artist = r[2] ?? "";
+                            t.Album = r[3] ?? "";
+                            t.Bpm = ParseDouble(r[4]) / 100.0;
+                            t.Key = r[5] ?? "";
+                            t.Isrc = (r[6] ?? "").Trim();
+                            t.CloudKey = CloudKeyFor(t);
+                            if (t.CloudKey.Length > 0) map[t.Id] = t;
+                        }
+                    }
+                    catch { }
+                }
+            }
+            return map;
+        }
+
+        private int BuildRekordboxCloudHistory(List<Dictionary<string, object>> events,
+            Dictionary<string, Dictionary<string, object>> tracks)
+        {
+            if (RbPlays.Count < 2) return 0;
+            HashSet<long> ids = new HashSet<long>();
+            foreach (LocalPlay p in RbPlays) if (p.TrackId > 0) ids.Add(p.TrackId);
+            Dictionary<long, Track> meta = LoadRekordboxMetaForIds(ids);
+            Dictionary<int, List<LocalPlay>> sessions = new Dictionary<int, List<LocalPlay>>();
+            foreach (LocalPlay p in RbPlays)
+            {
+                List<LocalPlay> list;
+                if (!sessions.TryGetValue(p.Session, out list)) { list = new List<LocalPlay>(); sessions[p.Session] = list; }
+                list.Add(p);
+            }
+            int added = 0;
+            foreach (KeyValuePair<int, List<LocalPlay>> kv in sessions)
+            {
+                List<LocalPlay> seq = kv.Value;
+                seq.Sort(delegate(LocalPlay a, LocalPlay b) { return a.Time.CompareTo(b.Time); });
+                for (int i = 1; i < seq.Count; i++)
+                {
+                    LocalPlay from = seq[i - 1];
+                    LocalPlay to = seq[i];
+                    if (from.TrackId == to.TrackId) continue;
+                    double sec = to.Time - from.Time;
+                    if (sec <= 0) continue;
+                    Track ft, tt;
+                    if (!meta.TryGetValue(from.TrackId, out ft) || !meta.TryGetValue(to.TrackId, out tt)) continue;
+                    if (ft.CloudKey.Length == 0 || tt.CloudKey.Length == 0) continue;
+                    PutCloudTrack(tracks, ft.CloudKey, ft.Name, ft.Artist, ft.Album, ft.Bpm, ft.Key, ft.Isrc, ft.LengthMs, "rekordbox");
+                    PutCloudTrack(tracks, tt.CloudKey, tt.Name, tt.Artist, tt.Album, tt.Bpm, tt.Key, tt.Isrc, tt.LengthMs, "rekordbox");
+                    string id = "rekordbox:" + kv.Key + ":" + i + ":" + from.TrackId + ":" + to.TrackId + ":" + to.Time;
+                    events.Add(MakeCloudEvent(id, "rekordbox", ft.CloudKey, tt.CloudKey, sec, to.Time, "rb-" + kv.Key));
+                    added++;
+                }
+            }
+            return added;
+        }
+
+        public int CloudUploadHistory(out int totalEvents, out string error)
+        {
+            totalEvents = 0;
+            error = "";
+            if (!CloudEnsureToken(out error)) return 0;
+            List<Dictionary<string, object>> events = new List<Dictionary<string, object>>();
+            Dictionary<string, Dictionary<string, object>> tracks = new Dictionary<string, Dictionary<string, object>>();
+            BuildRekordboxCloudHistory(events, tracks);
+            BuildSeratoCloudHistory(events, tracks);
+            totalEvents = events.Count;
+            if (events.Count == 0)
+            {
+                CloudLastSyncUnix = UnixNow();
+                SaveState();
+                return 0;
+            }
+            CloudClient c = new CloudClient(CloudAccessToken);
+            int inserted = 0;
+            const int batchSize = 150;
+            for (int start = 0; start < events.Count; start += batchSize)
+            {
+                List<Dictionary<string, object>> batch = events.GetRange(start, Math.Min(batchSize, events.Count - start));
+                HashSet<string> keys = new HashSet<string>();
+                foreach (Dictionary<string, object> e in batch)
+                {
+                    string fk = e.ContainsKey("track_key") ? e["track_key"].ToString() : "";
+                    string tk = e.ContainsKey("next_track_key") ? e["next_track_key"].ToString() : "";
+                    if (fk.Length > 0) keys.Add(fk);
+                    if (tk.Length > 0) keys.Add(tk);
+                }
+                List<Dictionary<string, object>> batchTracks = new List<Dictionary<string, object>>();
+                foreach (string key in keys)
+                {
+                    Dictionary<string, object> tr;
+                    if (tracks.TryGetValue(key, out tr)) batchTracks.Add(tr);
+                }
+                string err;
+                int n = c.IngestEvents(batch, batchTracks, out err);
+                if (n < 0)
+                {
+                    error = err;
+                    break;
+                }
+                inserted += n;
+            }
+            if (error.Length == 0)
+            {
+                CloudLastSyncUnix = UnixNow();
+                SaveState();
+            }
+            return inserted;
+        }
+
         public void LoadState()
         {
             try
@@ -1069,6 +1602,25 @@ namespace SeratoBuddy
                 if (d.TryGetValue("styles", out v) && v is Dictionary<string, object>)
                     foreach (KeyValuePair<string, object> kv in (Dictionary<string, object>)v)
                         if (kv.Value != null) StyleOverride[kv.Key] = kv.Value.ToString();
+                if (d.TryGetValue("cloudAccess", out v) && v != null) CloudAccessTokenEnc = v.ToString();
+                if (d.TryGetValue("cloudRefresh", out v) && v != null) CloudRefreshTokenEnc = v.ToString();
+                if (d.TryGetValue("cloudExpires", out v) && v != null) CloudExpiresAt = Convert.ToInt64(v, CultureInfo.InvariantCulture);
+                if (d.TryGetValue("cloudUser", out v) && v != null) CloudUserId = v.ToString();
+                if (d.TryGetValue("cloudEmail", out v) && v != null) CloudEmail = v.ToString();
+                if (d.TryGetValue("cloudName", out v) && v != null) CloudDisplayName = v.ToString();
+                if (d.TryGetValue("cloudConfigAt", out v) && v != null) CloudConfigUpdatedAt = Convert.ToInt64(v, CultureInfo.InvariantCulture);
+                if (d.TryGetValue("cloudLastSync", out v) && v != null) CloudLastSyncUnix = Convert.ToInt64(v, CultureInfo.InvariantCulture);
+                if (d.TryGetValue("activeSetId", out v) && v != null) ActiveSetId = v.ToString();
+                if (d.TryGetValue("activeSetStart", out v) && v != null) ActiveSetStartUnix = Convert.ToInt64(v, CultureInfo.InvariantCulture);
+                if (d.TryGetValue("setsJson", out v) && v != null && v.ToString().Length > 0)
+                {
+                    try
+                    {
+                        List<MixSet> loaded = ser.Deserialize<List<MixSet>>(v.ToString());
+                        if (loaded != null) Sets = loaded;
+                    }
+                    catch { }
+                }
             }
             catch { }
         }
@@ -1097,6 +1649,18 @@ namespace SeratoBuddy
                 d["winH"] = WinH;
                 d["styles"] = StyleOverride;
                 JavaScriptSerializer ser = new JavaScriptSerializer();
+                ser.MaxJsonLength = int.MaxValue;
+                d["cloudAccess"] = CloudAccessTokenEnc;
+                d["cloudRefresh"] = CloudRefreshTokenEnc;
+                d["cloudExpires"] = CloudExpiresAt;
+                d["cloudUser"] = CloudUserId;
+                d["cloudEmail"] = CloudEmail;
+                d["cloudName"] = CloudDisplayName;
+                d["cloudConfigAt"] = CloudConfigUpdatedAt;
+                d["cloudLastSync"] = CloudLastSyncUnix;
+                d["activeSetId"] = ActiveSetId;
+                d["activeSetStart"] = ActiveSetStartUnix;
+                d["setsJson"] = ser.Serialize(Sets);
                 File.WriteAllText(StatePath, ser.Serialize(d), Encoding.UTF8);
             }
             catch { }
@@ -1274,6 +1838,36 @@ namespace SeratoBuddy
                 }
                 EntryAsset = entryAsset;
 
+                // A paused deck keeps played=1 / end_time=-1 in Serato's history table.
+                // Use Serato's own audio meter to tell real output from a paused/stale entry.
+                long pausedEntry = 0;
+                if (playing.Count > 0)
+                {
+                    float peak;
+                    bool found;
+                    bool meterOk = SeratoAudio.TryGetPeak(out peak, out found);
+                    if (meterOk)
+                    {
+                        if (peak > 0.00001f) _seratoSilentTicks = 0;
+                        else
+                        {
+                            _seratoSilentTicks++;
+                            if (_seratoSilentTicks >= 2)
+                            {
+                                long latestStart = long.MinValue;
+                                foreach (long id in playing)
+                                {
+                                    long start = ParseLong(byEntry[id][8]);
+                                    if (start > latestStart) { latestStart = start; pausedEntry = id; }
+                                }
+                                playing.Clear();
+                            }
+                        }
+                    }
+                    else _seratoSilentTicks = 0;
+                }
+                else _seratoSilentTicks = 0;
+
                 // observation: remember when we first saw each track playing
                 foreach (long id in playing)
                 {
@@ -1299,7 +1893,11 @@ namespace SeratoBuddy
                         }
                     }
                 }
-                if (transitionAdded) LoadOccurrences();
+                if (transitionAdded)
+                {
+                    LoadHistoryTransitions();
+                    LoadOccurrences();
+                }
 
                 // primary = playing entry with the most recent play start
                 long bestEntry = 0, bestAsset = 0, bestObs = long.MinValue, bestStart = long.MinValue;
@@ -1317,8 +1915,13 @@ namespace SeratoBuddy
                 // if nothing is playing, fall back to the most recently finished track
                 if (bestEntry == 0)
                 {
+                    if (pausedEntry != 0)
+                    {
+                        bestEntry = pausedEntry;
+                        bestAsset = entryAsset[pausedEntry];
+                    }
                     long bestEnd = long.MinValue;
-                    foreach (string[] r in rows)
+                    if (bestEntry == 0) foreach (string[] r in rows)
                     {
                         if (ParseLong(r[7]) != 1) continue;
                         long end = ParseLong(r[6]);
@@ -1342,6 +1945,7 @@ namespace SeratoBuddy
                         t.Bpm = ParseDouble(r[4]);
                         t.Key = r[5] ?? "";
                         t.Camelot = Harmony.ToCamelot(t.Key);
+                        t.CloudKey = CloudKeyFor(t);
                     }
                     s.Current = t;
                     s.CurrentEntry = bestEntry;

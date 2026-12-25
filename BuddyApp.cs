@@ -12,9 +12,9 @@ using System.Windows.Forms;
 [assembly: System.Reflection.AssemblyTitle("HOW 2 DJ")]
 [assembly: System.Reflection.AssemblyProduct("HOW 2 DJ")]
 [assembly: System.Reflection.AssemblyDescription("Serato / Rekordbox companion widget")]
-[assembly: System.Reflection.AssemblyVersion("1.1.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("1.1.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersion("1.1")]
+[assembly: System.Reflection.AssemblyVersion("2.0.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("2.0.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersion("2.0")]
 
 namespace SeratoBuddy
 {
@@ -28,24 +28,29 @@ namespace SeratoBuddy
 
     class BuddyForm : Form
     {
-        public static Color Bg = Color.FromArgb(13, 13, 15);
-        public static Color CardBg = Color.FromArgb(26, 26, 30);
-        public static Color CardHover = Color.FromArgb(38, 38, 44);
-        public static Color TextMain = Color.White;
-        public static Color TextSub = Color.FromArgb(160, 160, 172);
-        public static Color Accent = Color.FromArgb(255, 118, 68);
-        public static Color TabInactive = Color.FromArgb(135, 135, 148);
+        public static Color Bg = Color.FromArgb(27, 29, 35);
+        public static Color CardBg = Color.FromArgb(39, 42, 50);
+        public static Color CardHover = Color.FromArgb(53, 57, 67);
+        public static Color TextMain = Color.FromArgb(248, 249, 252);
+        public static Color TextSub = Color.FromArgb(190, 193, 203);
+        public static Color Accent = Color.FromArgb(255, 122, 72);
+        public static Color OnAccent = Color.White;
+        public static Color HeroFrom = Color.FromArgb(255, 122, 72);
+        public static Color HeroTo = Color.FromArgb(194, 93, 55);
+        public static Color HeroBrand = Color.FromArgb(255, 255, 225, 212);
+        public static Color HeroSub = Color.FromArgb(255, 255, 235, 226);
+        public static Color TabInactive = Color.FromArgb(162, 166, 180);
         public static Color Good = Color.FromArgb(110, 220, 150);
-        public static Color Sep1Color = Color.FromArgb(32, 32, 36);
-        public static Color Sep2Color = Color.FromArgb(28, 28, 32);
-        public static Color PlaceholderA = Color.FromArgb(64, 46, 96);
-        public static Color PlaceholderB = Color.FromArgb(24, 24, 30);
-        public static Color IconBg = Color.FromArgb(38, 38, 44);
-        public static Color IconNote = Color.FromArgb(190, 190, 205);
-        public static Color FooterColor = Color.FromArgb(110, 110, 122);
-        public static Color ButtonHover = Color.FromArgb(34, 34, 40);
-        public static Color ButtonDown = Color.FromArgb(44, 44, 50);
-        public static Color GripColor = Color.FromArgb(72, 72, 82);
+        public static Color Sep1Color = Color.FromArgb(53, 57, 67);
+        public static Color Sep2Color = Color.FromArgb(45, 48, 56);
+        public static Color PlaceholderA = Color.FromArgb(82, 64, 118);
+        public static Color PlaceholderB = Color.FromArgb(39, 41, 49);
+        public static Color IconBg = Color.FromArgb(53, 57, 67);
+        public static Color IconNote = Color.FromArgb(212, 215, 224);
+        public static Color FooterColor = Color.FromArgb(142, 146, 160);
+        public static Color ButtonHover = Color.FromArgb(50, 53, 62);
+        public static Color ButtonDown = Color.FromArgb(64, 68, 79);
+        public static Color GripColor = Color.FromArgb(104, 108, 120);
         public static Color CoverNoteColor = Color.FromArgb(236, 226, 255);
 
         public static void ApplyThemeColors(bool light)
@@ -58,6 +63,11 @@ namespace SeratoBuddy
                 TextMain = Color.FromArgb(42, 36, 30);
                 TextSub = Color.FromArgb(104, 94, 82);
                 Accent = Color.FromArgb(196, 104, 52);
+                OnAccent = Color.White;
+                HeroFrom = UiTheme.Mix(Accent, Color.White, 0.05f);
+                HeroTo = UiTheme.Mix(Accent, Color.Black, 0.24f);
+                HeroBrand = Color.FromArgb(255, 255, 225, 212);
+                HeroSub = Color.FromArgb(255, 255, 235, 226);
                 TabInactive = Color.FromArgb(112, 100, 86);
                 Good = Color.FromArgb(56, 142, 88);
                 Sep1Color = Color.FromArgb(226, 217, 202);
@@ -74,30 +84,36 @@ namespace SeratoBuddy
             }
             else
             {
-                Bg = Color.FromArgb(13, 13, 15);
-                CardBg = Color.FromArgb(26, 26, 30);
-                CardHover = Color.FromArgb(38, 38, 44);
-                TextMain = Color.White;
-                TextSub = Color.FromArgb(160, 160, 172);
-                Accent = Color.FromArgb(255, 118, 68);
-                TabInactive = Color.FromArgb(135, 135, 148);
-                Good = Color.FromArgb(110, 220, 150);
-                Sep1Color = Color.FromArgb(32, 32, 36);
-                Sep2Color = Color.FromArgb(28, 28, 32);
-                PlaceholderA = Color.FromArgb(64, 46, 96);
-                PlaceholderB = Color.FromArgb(24, 24, 30);
-                IconBg = Color.FromArgb(38, 38, 44);
-                IconNote = Color.FromArgb(190, 190, 205);
-                FooterColor = Color.FromArgb(110, 110, 122);
-                ButtonHover = Color.FromArgb(34, 34, 40);
-                ButtonDown = Color.FromArgb(44, 44, 50);
-                GripColor = Color.FromArgb(72, 72, 82);
-                CoverNoteColor = Color.FromArgb(236, 226, 255);
+                // Midnight blue: the dark theme uses a cool azure accent so it feels distinct from the warm cream theme.
+                Bg = Color.FromArgb(20, 27, 39);
+                CardBg = Color.FromArgb(31, 41, 57);
+                CardHover = Color.FromArgb(43, 57, 77);
+                TextMain = Color.FromArgb(244, 248, 255);
+                TextSub = Color.FromArgb(188, 201, 220);
+                Accent = Color.FromArgb(110, 168, 254);
+                OnAccent = Color.FromArgb(9, 22, 40);
+                HeroFrom = Color.FromArgb(38, 86, 170);
+                HeroTo = Color.FromArgb(23, 52, 108);
+                HeroBrand = Color.FromArgb(184, 213, 255);
+                HeroSub = Color.FromArgb(216, 232, 255);
+                TabInactive = Color.FromArgb(156, 170, 190);
+                Good = Color.FromArgb(106, 224, 166);
+                Sep1Color = Color.FromArgb(45, 60, 82);
+                Sep2Color = Color.FromArgb(33, 45, 63);
+                PlaceholderA = Color.FromArgb(60, 82, 140);
+                PlaceholderB = Color.FromArgb(30, 42, 60);
+                IconBg = Color.FromArgb(43, 57, 77);
+                IconNote = Color.FromArgb(213, 224, 242);
+                FooterColor = Color.FromArgb(140, 159, 184);
+                ButtonHover = Color.FromArgb(28, 40, 57);
+                ButtonDown = Color.FromArgb(45, 61, 84);
+                GripColor = Color.FromArgb(105, 125, 150);
+                CoverNoteColor = Color.FromArgb(231, 239, 252);
             }
         }
 
-        static readonly string[] TabNamesZh = { "前后曲", "常接歌曲", "新歌", "下一首", "久未播放" };
-        static readonly string[] TabNamesEn = { "Prev/Next", "Frequent", "New", "Next", "Long Ago" };
+        static readonly string[] TabNamesZh = { "前后曲", "常接歌曲", "新歌", "下一首", "久未播放", "云端" };
+        static readonly string[] TabNamesEn = { "Prev/Next", "Frequent", "New", "Next", "Long Ago", "Cloud" };
         private string[] tabNames = TabNamesZh;
         const int RowH = 66;
         const int RowCardH = 64;
@@ -123,6 +139,12 @@ namespace SeratoBuddy
         private bool searchActive;
         private string lastQuery = "";
         private string emptyText = "";
+        private List<CloudRecItem> cloudItems = new List<CloudRecItem>();
+        private string cloudKey = "";
+        private string cloudError = "";
+        private bool cloudLoading;
+        private bool cloudLoaded;
+        private int cloudRequest;
         private int hoverRow = -1;
         private int hoverSearch = -1;
         private int hoverOcc = 0;
@@ -130,7 +152,7 @@ namespace SeratoBuddy
         private int searchVisibleRows = 5;
         private bool inited;
         private string lastSource = "";
-        private readonly Rectangle[] tabRects = new Rectangle[5];
+        private readonly Rectangle[] tabRects = new Rectangle[8];
         private readonly Rectangle[] rowRects = new Rectangle[16];
         private readonly Rectangle[] searchRects = new Rectangle[16];
         private Rectangle occEarlierRect, occLaterRect, occPrevCard, occNextCard;
@@ -140,7 +162,7 @@ namespace SeratoBuddy
         private Panel cover, sep1, sep2, tabs, content;
         private SmoothPanel searchPanel;
         private TextBox txtSearch;
-        private Button btnBack, btnSearch, btnLive, btnPin, btnSettings, btnClose, btnSameStyle, btnShuffle;
+        private Button btnBack, btnSearch, btnLive, btnSet, btnPin, btnSettings, btnClose, btnSameStyle, btnShuffle;
         private ContextMenuStrip styleMenu;
         private long menuTrackId;
 
@@ -163,6 +185,7 @@ namespace SeratoBuddy
         private Point penguinDragScreen;
         private Point penguinDragWin;
         private System.Windows.Forms.Timer sizeTimer;
+        private SetForm setForm;
         private Rectangle animFromBounds, animToBounds;
         private int animStartTick;
 
@@ -187,8 +210,8 @@ namespace SeratoBuddy
             fArtist = new Font("Microsoft YaHei UI", 9.5F);
             fBpm = new Font("Microsoft YaHei UI", 16F, FontStyle.Bold);
             fKey = new Font("Microsoft YaHei UI", 11F);
-            fTab = new Font("Microsoft YaHei UI", 8.5F);
-            fTabBold = new Font("Microsoft YaHei UI", 8.5F, FontStyle.Bold);
+            fTab = new Font("Microsoft YaHei UI", 8.0F);
+            fTabBold = new Font("Microsoft YaHei UI", 8.0F, FontStyle.Bold);
             fSub = new Font("Microsoft YaHei UI", 8.5F);
             fTip = new Font("Microsoft YaHei UI", 8.5F);
             fFoot = new Font("Microsoft YaHei UI", 7.5F);
@@ -216,6 +239,8 @@ namespace SeratoBuddy
             btnLive = MakeHeaderButton("回到现场", 224, 9, 66);
             btnLive.Visible = false;
             btnLive.Click += delegate { GoLive(); };
+            btnSet = MakeHeaderButton("Set", 224, 9, 36);
+            btnSet.Click += delegate { OpenSetManager(); };
             btnPin = MakeHeaderButton("置顶", 260, 9, 44);
             btnPin.Click += delegate
             {
@@ -316,9 +341,15 @@ namespace SeratoBuddy
                 page = 0;
                 RefreshList();
             };
-            btnShuffle = MakeHeaderButton("换一组", 350, 148, 56);
+            btnShuffle = MakeHeaderButton("换一组", 350, 148, 64);
             btnShuffle.Click += delegate
             {
+                if (tabIndex == 5)
+                {
+                    if (!data.IsCloudLoggedIn) OpenCloud();
+                    else ForceCloudRefresh();
+                    return;
+                }
                 if (tabIndex == 0) return;
                 page++;
                 RefreshList();
@@ -678,6 +709,8 @@ namespace SeratoBuddy
                 btnLive.Location = new Point(W - 232, 9);
                 btnSearch.Location = new Point(W - 282, 9);
             }
+            btnSet.Location = btnLive.Location;
+            btnSet.Size = new Size(36, 24);
             lblTitle.Width = W - 242;
             lblArtist.Width = W - 242;
             // the style line sits below the BPM/key labels, so it can use the full width
@@ -830,7 +863,7 @@ namespace SeratoBuddy
         {
             data.Language = Lang.En ? "en" : "zh";
             tabNames = Lang.En ? TabNamesEn : TabNamesZh;
-            float tabSize = Lang.En ? 7.5F : 8.5F;
+            float tabSize = Lang.En ? 7.5F : 8.0F;
             if (fTab != null) fTab.Dispose();
             if (fTabBold != null) fTabBold.Dispose();
             fTab = new Font("Microsoft YaHei UI", tabSize);
@@ -838,6 +871,8 @@ namespace SeratoBuddy
             btnBack.Text = Lang.S("‹ 返回查歌结果", "‹ Back");
             btnSearch.Text = Lang.S("查歌", "Search");
             btnLive.Text = Lang.S("回到现场", "Live");
+            btnSet.Text = "Set";
+            btnSet.Size = new Size(36, 24);
             btnSettings.Text = Lang.S("设置", "Settings");
             btnClose.Text = "✕";
             btnSameStyle.Text = Lang.S("同曲风", "Style");
@@ -865,6 +900,7 @@ namespace SeratoBuddy
             UpdateHeaderMode();
             UpdatePin();
             UpdateSameStyleButton();
+            UpdateTabTools();
             UpdateNowPlaying();
             if (inited)
             {
@@ -872,6 +908,7 @@ namespace SeratoBuddy
                 if (searchActive) UpdateSearch();
                 UpdateTip();
             }
+            if (setForm != null && !setForm.IsDisposed) setForm.ApplyLanguageFromMain();
             Invalidate(true);
             if (save) data.SaveState();
         }
@@ -902,7 +939,7 @@ namespace SeratoBuddy
             searchPanel.BackColor = Bg;
             txtSearch.BackColor = CardBg;
             txtSearch.ForeColor = TextMain;
-            Button[] btns = { btnBack, btnSearch, btnLive, btnPin, btnSettings, btnClose, btnSameStyle, btnShuffle };
+            Button[] btns = { btnBack, btnSearch, btnLive, btnSet, btnPin, btnSettings, btnClose, btnSameStyle, btnShuffle };
             foreach (Button b in btns)
             {
                 b.BackColor = Bg;
@@ -913,11 +950,13 @@ namespace SeratoBuddy
             UpdatePin();
             UpdateSameStyleButton();
             UpdateNowPlaying();
+            if (snap != null && !string.IsNullOrEmpty(snap.Error)) ShowPollError();
             tabs.Invalidate();
             content.Invalidate();
             cover.Invalidate();
             searchPanel.Invalidate();
             Invalidate(true);
+            if (setForm != null && !setForm.IsDisposed) setForm.ApplyThemeFromMain();
             if (save)
             {
                 data.LightTheme = light;
@@ -932,11 +971,62 @@ namespace SeratoBuddy
                 delegate(bool en) { Lang.En = en; ApplyLanguage(true); }))
             {
                 sf.ShowDialog(this);
+                if (sf.OpenCloudRequested) OpenCloud();
             }
             DoPoll();
             RefreshList();
             UpdateNowPlaying();
             Invalidate(true);
+        }
+
+        private void OpenCloud()
+        {
+            using (CloudForm cf = new CloudForm(data,
+                delegate(bool light) { ApplyTheme(light, true); },
+                delegate(bool en) { Lang.En = en; ApplyLanguage(true); }))
+            {
+                cf.ShowDialog(this);
+            }
+            TopMost = data.TopMost;
+            UpdatePin();
+            if (data.WinW >= 420 && data.WinH >= 520)
+            {
+                Rectangle wa = Screen.PrimaryScreen.WorkingArea;
+                int w = Math.Min(data.WinW, Math.Max(420, wa.Width - 20));
+                int h = Math.Min(data.WinH, Math.Max(520, wa.Height - 20));
+                if (ClientSize.Width != w || ClientSize.Height != h)
+                {
+                    ClientSize = new Size(w, h);
+                    UpdateRegion();
+                    LayoutControls();
+                    UpdateNowPlaying();
+                }
+            }
+            cloudRequest++;
+            cloudLoading = false;
+            cloudLoaded = false;
+            cloudKey = "";
+            cloudError = "";
+            cloudItems.Clear();
+            DoPoll();
+            UpdateNowPlaying();
+            RefreshList();
+            UpdateTabTools();
+            Invalidate(true);
+        }
+
+        private void OpenSetManager()
+        {
+            if (setForm != null && !setForm.IsDisposed)
+            {
+                setForm.Activate();
+                return;
+            }
+            setForm = new SetForm(data,
+                delegate { return BaseTrack(); },
+                delegate { OpenCloud(); });
+            setForm.FormClosed += delegate { setForm = null; };
+            setForm.Show(this);
         }
 
         private void UpdateSameStyleButton()
@@ -945,12 +1035,23 @@ namespace SeratoBuddy
             btnSameStyle.ForeColor = sameStyle ? Accent : TextSub;
         }
 
+        private void UpdateTabTools()
+        {
+            bool cloud = tabIndex == 5;
+            btnSameStyle.Visible = !cloud;
+            if (cloud)
+                btnShuffle.Text = data.IsCloudLoggedIn ? Lang.S("刷新", "Refresh") : Lang.S("登录", "Sign in");
+            else
+                btnShuffle.Text = Lang.S("换一组", "More");
+        }
+
         private void UpdateHeaderMode()
         {
             bool sel = selected != null;
             lblBrand.Visible = !sel;
             btnBack.Visible = sel;
             btnLive.Visible = sel;
+            btnSet.Visible = !sel;
         }
 
         private void BuildStyleMenu()
@@ -1035,7 +1136,7 @@ namespace SeratoBuddy
                 if (pollTimer != null && pollTimer.Interval != wantedInterval) pollTimer.Interval = wantedInterval;
                 if (snap.Error.Length > 0)
                 {
-                    lblTip.Text = Lang.S("读取 " + data.SourceName + " 数据失败：", "Failed to read " + data.SourceName + " data: ") + snap.Error;
+                    ShowPollError();
                     return;
                 }
                 if (lastSource != data.Source)
@@ -1072,14 +1173,35 @@ namespace SeratoBuddy
                 }
                 else UpdateTip();
 
-                lblFooter.Text = Lang.S("HOW 2 DJ · " + data.SourceName + " · 已加载 " + data.Library.Count + " 首 · 双击标题变企鹅 · 右键改曲风",
-                    "HOW 2 DJ · " + data.SourceName + " · " + data.Library.Count + " tracks · Double-click title for penguin · Right-click style");
-                if (data.Library.Count == 0) lblFooter.Text = Lang.S("HOW 2 DJ · 正在读取 " + data.SourceName + " 曲库…", "HOW 2 DJ · Loading " + data.SourceName + " library…");
+                ShowPollOkFooter();
             }
             catch (Exception ex)
             {
                 lblTip.Text = Lang.S("出错：", "Error: ") + ex.Message;
             }
+        }
+
+        private Color ErrorInk()
+        {
+            return lightTheme ? Color.FromArgb(176, 55, 45) : Color.FromArgb(255, 128, 112);
+        }
+
+        private void ShowPollError()
+        {
+            string msg = snap != null ? (snap.Error ?? "") : "";
+            lblTip.ForeColor = ErrorInk();
+            lblTip.Text = Lang.S("读取 " + data.SourceName + " 数据失败：" + msg + "。请确认已安装对应软件，并在「设置」中检查曲库位置。",
+                "Could not read " + data.SourceName + " data: " + msg + ". Check that the software is installed and verify the library path in Settings.");
+            lblFooter.Text = Lang.S("HOW 2 DJ · " + data.SourceName + " 曲库暂不可用 · 请在「设置」中检查曲库位置",
+                "HOW 2 DJ · " + data.SourceName + " library unavailable · Check the library path in Settings");
+        }
+
+        private void ShowPollOkFooter()
+        {
+            lblTip.ForeColor = TextSub;
+            lblFooter.Text = Lang.S("HOW 2 DJ · " + data.SourceName + " · 已加载 " + data.Library.Count + " 首 · 双击标题变企鹅 · 右键改曲风",
+                "HOW 2 DJ · " + data.SourceName + " · " + data.Library.Count + " tracks · Double-click title for penguin · Right-click style");
+            if (data.Library.Count == 0) lblFooter.Text = Lang.S("HOW 2 DJ · 正在读取 " + data.SourceName + " 曲库…", "HOW 2 DJ · Loading " + data.SourceName + " library…");
         }
 
         private void UpdateNowPlaying()
@@ -1120,7 +1242,18 @@ namespace SeratoBuddy
 
         private void UpdateTip()
         {
+            if (snap != null && !string.IsNullOrEmpty(snap.Error))
+            {
+                ShowPollError();
+                return;
+            }
+            lblTip.ForeColor = TextSub;
             Track b = BaseTrack();
+            if (tabIndex == 5)
+            {
+                UpdateCloudTip(b);
+                return;
+            }
             if (b == null)
             {
                 lblTip.Text = Lang.S("打开 " + data.SourceName + " 并播放歌曲后，这里会自动显示当前歌曲、BPM/调性和接歌建议。",
@@ -1148,6 +1281,7 @@ namespace SeratoBuddy
         private void RefreshList()
         {
             Track b = BaseTrack();
+            UpdateTabTools();
             hoverRow = -1;
             hoverOcc = 0;
             if (b == null)
@@ -1166,6 +1300,11 @@ namespace SeratoBuddy
                 if (occList.Count == 0) occIndex = -1;
                 else if (occIndex < 0 || occIndex >= occList.Count) occIndex = PreferredOccurrenceIndex(occList);
                 emptyText = Lang.S("这首歌还没有前后曲记录，接歌后这里会自动出现", "No previous/next records for this track yet — they'll appear after you mix.");
+            }
+            else if (tabIndex == 5)
+            {
+                occList.Clear();
+                RefreshCloudList(b);
             }
             else
             {
@@ -1191,6 +1330,186 @@ namespace SeratoBuddy
                 if (list[i].PrevId != 0 && list[i].NextId != 0) return i;
             }
             return list.Count - 1;
+        }
+
+        private void RefreshCloudList(Track b)
+        {
+            recs.Clear();
+            if (!data.IsCloudLoggedIn)
+            {
+                cloudLoading = false;
+                cloudLoaded = false;
+                cloudKey = "";
+                cloudError = "";
+                cloudItems = new List<CloudRecItem>();
+                emptyText = Lang.S("登录后查看全球接歌推荐", "Sign in to see global transition suggestions");
+                return;
+            }
+            if (b == null)
+            {
+                emptyText = Lang.S("等待播放歌曲…", "Waiting for a track…");
+                return;
+            }
+            string key = b.CloudKey ?? "";
+            if (key.Length == 0)
+            {
+                emptyText = Lang.S("这首歌暂时无法生成云端曲目 ID", "This track has no cloud ID yet");
+                return;
+            }
+            if (cloudKey == key && cloudLoaded && cloudError.Length == 0)
+            {
+                BuildCloudRecs();
+                return;
+            }
+            if (cloudKey == key && cloudError.Length > 0)
+            {
+                emptyText = cloudError;
+                return;
+            }
+            if (cloudLoading && cloudKey == key)
+            {
+                emptyText = Lang.S("正在读取云端推荐…", "Loading cloud suggestions…");
+                return;
+            }
+            StartCloudFetch(key);
+            emptyText = Lang.S("正在读取云端推荐…", "Loading cloud suggestions…");
+        }
+
+        private void StartCloudFetch(string key)
+        {
+            cloudKey = key;
+            cloudError = "";
+            cloudLoading = true;
+            cloudLoaded = false;
+            cloudItems = new List<CloudRecItem>();
+            int req = ++cloudRequest;
+            string token = data.CloudAccessToken;
+            if (data.CloudExpiresAt <= data.UnixNow() + 60)
+            {
+                string err;
+                if (!data.CloudEnsureToken(out err))
+                {
+                    cloudLoading = false;
+                    cloudError = Lang.S("云端登录已失效：", "Cloud session expired: ") + err;
+                    emptyText = cloudError;
+                    return;
+                }
+                token = data.CloudAccessToken;
+            }
+            System.Threading.ThreadPool.QueueUserWorkItem(delegate
+            {
+                string err;
+                List<CloudRecItem> list;
+                try { list = new CloudClient(token).GetRecommendations(key, 8, out err); }
+                catch (Exception ex) { list = new List<CloudRecItem>(); err = ex.Message; }
+                try
+                {
+                    if (IsDisposed) return;
+                    BeginInvoke(new Action(delegate
+                    {
+                        if (req != cloudRequest) return;
+                        cloudLoading = false;
+                        cloudLoaded = true;
+                        cloudItems = list ?? new List<CloudRecItem>();
+                        cloudError = err ?? "";
+                        if (cloudKey != key) return;
+                        if (tabIndex == 5 && data.IsCloudLoggedIn)
+                        {
+                            BuildCloudRecs();
+                            content.Invalidate();
+                            UpdateTip();
+                        }
+                    }));
+                }
+                catch { }
+            });
+        }
+
+        private void BuildCloudRecs()
+        {
+            recs = new List<Rec>();
+            foreach (CloudRecItem ci in cloudItems)
+            {
+                Track t = data.FindByCloudKey(ci.NextTrackKey);
+                bool missing = t == null;
+                if (missing)
+                {
+                    t = new Track();
+                    t.Id = 0;
+                    t.Name = string.IsNullOrEmpty(ci.Title) ? Lang.S("未知曲目", "Unknown track") : ci.Title;
+                    t.Artist = Lang.S("歌曲缺失 · ", "Missing · ") + (ci.Artist ?? "");
+                    t.Bpm = ci.Bpm;
+                    t.Key = ci.Key ?? "";
+                    t.Camelot = Harmony.ToCamelot(t.Key);
+                    t.CloudKey = ci.NextTrackKey;
+                }
+                Rec r = new Rec();
+                r.Track = t;
+                string s;
+                string avg = ci.AvgSeconds >= 0 ? BuddyData.FormatSec((long)Math.Round(ci.AvgSeconds)) : "";
+                if (avg.Length > 0)
+                    s = Lang.S(ci.DjCount + " 位 DJ · 平均 " + avg, ci.DjCount + " DJs · avg " + avg);
+                else
+                    s = Lang.S(ci.DjCount + " 位 DJ · " + ci.Count + " 次", ci.DjCount + " DJs · " + ci.Count + " mixes");
+                r.Sub = s;
+                r.HistoryCount = (int)Math.Min(int.MaxValue, ci.Count);
+                recs.Add(r);
+            }
+            emptyText = Lang.S("这首歌还没有其他 DJ 的云端接歌记录", "No global transitions for this track yet");
+        }
+
+        private void ForceCloudRefresh()
+        {
+            if (!data.IsCloudLoggedIn)
+            {
+                OpenCloud();
+                return;
+            }
+            cloudRequest++;
+            cloudLoading = false;
+            cloudLoaded = false;
+            cloudKey = "";
+            cloudError = "";
+            if (tabIndex == 5) RefreshList();
+            UpdateTabTools();
+        }
+
+        private void UpdateCloudTip(Track b)
+        {
+            if (!data.IsCloudLoggedIn)
+            {
+                lblTip.Text = Lang.S("登录后可以查看其他 DJ 在这首歌之后常接什么、平均在什么位置接入。",
+                    "Sign in to see what other DJs mix into after this track and where.");
+                return;
+            }
+            if (b == null)
+            {
+                lblTip.Text = Lang.S("播放歌曲后，这里会显示云端接歌推荐。", "Play a track to see global transition suggestions.");
+                return;
+            }
+            if (cloudLoading)
+            {
+                lblTip.Text = Lang.S("正在读取云端推荐…", "Loading cloud suggestions…");
+                return;
+            }
+            if (cloudError.Length > 0)
+            {
+                lblTip.Text = Lang.S("云端读取失败：", "Cloud request failed: ") + cloudError;
+                return;
+            }
+            if (cloudItems.Count > 0)
+            {
+                CloudRecItem x = cloudItems[0];
+                string when = x.AvgSeconds >= 0
+                    ? Lang.S("平均 " + BuddyData.FormatSec((long)Math.Round(x.AvgSeconds)) + " 接入", "avg " + BuddyData.FormatSec((long)Math.Round(x.AvgSeconds)))
+                    : "";
+                lblTip.Text = Lang.S("云端最多人接的是《" + x.Title + "》（" + x.DjCount + " 位 DJ" +
+                    (when.Length > 0 ? "，" + when : "") + "）。",
+                    "Most DJs mix into “" + x.Title + "” (" + x.DjCount + " DJs" +
+                    (when.Length > 0 ? ", " + when : "") + ").");
+                return;
+            }
+            lblTip.Text = Lang.S("这首歌暂时没有其他 DJ 的云端接歌记录。", "No global transitions for this track yet.");
         }
 
         // ---------- search ----------
@@ -1274,7 +1593,7 @@ namespace SeratoBuddy
             Graphics g = e.Graphics;
             g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
             int x = 2;
-            int gap = Lang.En ? 8 : 10;
+            int gap = Lang.En ? 3 : 5;
             for (int i = 0; i < tabNames.Length; i++)
             {
                 Font f = (tabIndex == i) ? fTabBold : fTab;
@@ -1309,6 +1628,7 @@ namespace SeratoBuddy
                         RefreshList();
                         tabs.Invalidate();
                         StartAnim();
+                        UpdateTabTools();
                     }
                     return;
                 }
@@ -1539,7 +1859,7 @@ namespace SeratoBuddy
             if (e.Button == MouseButtons.Right)
             {
                 Track t = TrackAt(e.Location);
-                if (t != null)
+                if (t != null && t.Id > 0)
                 {
                     menuTrackId = t.Id;
                     styleMenu.Show(content, e.Location);
@@ -1639,63 +1959,91 @@ namespace SeratoBuddy
 
     class SettingsForm : Form
     {
+        [DllImport("user32.dll")] private static extern bool ReleaseCapture();
+        [DllImport("user32.dll")] private static extern IntPtr SendMessage(IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam);
+
         private readonly BuddyData data;
         private readonly Action<bool> onTheme;
         private readonly Action<bool> onLanguage;
-        private Label lblTitle, lblSource, lblDb, lblDbHint, lblTheme, lblLang, lblState, lblStateHint;
-        private ComboBox cmbSource;
-        private TextBox txtDb, txtState;
-        private RadioButton rbDark, rbLight, rbZh, rbEn;
-        private Button btnBrowse, btnDefault, btnOpenState, btnChangeState, btnDefaultState, btnAbout, btnClose;
+        private UiHero hero;
+        private UiCard cardLibrary, cardAppearance, cardStorage;
+        private UiSegmented segSource, segTheme, segLang;
+        private UiInput inputDb, inputState;
+        private Label lblSource, lblDb, lblDefaultDb, lblTheme, lblLang, lblStateHint;
+        private UiButton btnBrowse, btnDefault, btnOpenState, btnChangeState, btnDefaultState, btnCloud, btnAbout, btnClose;
         private bool loading;
+        private bool openCloud;
+
+        public bool OpenCloudRequested { get { return openCloud; } }
 
         public SettingsForm(BuddyData data, Action<bool> onTheme, Action<bool> onLanguage)
         {
             this.data = data;
             this.onTheme = onTheme;
             this.onLanguage = onLanguage;
-            FormBorderStyle = FormBorderStyle.FixedDialog;
+            FormBorderStyle = FormBorderStyle.None;
             MaximizeBox = false;
             MinimizeBox = false;
             ShowInTaskbar = false;
             StartPosition = FormStartPosition.CenterParent;
-            ClientSize = new Size(520, 492);
+            ClientSize = new Size(580, 720);
             Font = new Font("Microsoft YaHei UI", 9.5F);
+            BackColor = BuddyForm.Bg;
+            ForeColor = BuddyForm.TextMain;
+            DoubleBuffered = true;
 
-            int x = 20, w = 480;
-            lblTitle = MakeLabel("", x, 14, 15F, true);
-            lblSource = MakeLabel("", 300, 18, 9.5F, false);
-            cmbSource = new ComboBox();
-            cmbSource.Location = new Point(355, 13);
-            cmbSource.Size = new Size(145, 24);
-            cmbSource.DropDownStyle = ComboBoxStyle.DropDownList;
-            cmbSource.Items.Add("");
-            cmbSource.Items.Add("Serato");
-            cmbSource.Items.Add("Rekordbox");
-            cmbSource.SelectedIndexChanged += delegate
+            hero = new UiHero();
+            hero.Location = new Point(20, 14);
+            hero.Size = new Size(540, 80);
+            hero.IconKind = "sliders";
+            hero.Brand = "HOW 2 DJ · SETTINGS";
+            Controls.Add(hero);
+            hero.CloseClicked += delegate { Close(); };
+            hero.MouseDown += delegate(object s, MouseEventArgs e)
+            {
+                if (e.Button != MouseButtons.Left || hero.IsCloseHit(e.Location)) return;
+                ReleaseCapture();
+                SendMessage(Handle, 0xA1, (IntPtr)2, IntPtr.Zero);
+            };
+
+            // ---- library / active source ----
+            cardLibrary = new UiCard();
+            cardLibrary.Location = new Point(20, 106);
+            cardLibrary.Size = new Size(540, 216);
+            Controls.Add(cardLibrary);
+
+            segSource = new UiSegmented();
+            segSource.Location = new Point(22, 58);
+            segSource.Size = new Size(280, 36);
+            segSource.SelectedIndexChanged += delegate
             {
                 if (loading) return;
                 string mode = "auto";
-                if (cmbSource.SelectedIndex == 1) mode = "serato";
-                else if (cmbSource.SelectedIndex == 2) mode = "rekordbox";
+                if (segSource.SelectedIndex == 1) mode = "serato";
+                else if (segSource.SelectedIndex == 2) mode = "rekordbox";
                 data.SetSourceMode(mode);
-                txtDb.Text = data.DbPath;
+                inputDb.Text = data.DbPath;
                 RefreshText();
             };
-            Controls.Add(cmbSource);
-            lblDb = MakeLabel("", x, 58, 10F, true);
-            txtDb = new TextBox();
-            txtDb.Location = new Point(x, 84);
-            txtDb.Size = new Size(w, 26);
-            txtDb.ReadOnly = true;
-            txtDb.BorderStyle = BorderStyle.FixedSingle;
-            Controls.Add(txtDb);
-            lblDbHint = MakeLabel("", x, 114, 8.5F, false);
-            lblDbHint.AutoSize = false;
-            lblDbHint.Size = new Size(w, 18);
-            lblDbHint.AutoEllipsis = true;
-            btnBrowse = MakeButton("", x, 140, 100, 30);
-            btnDefault = MakeButton("", x + 110, 140, 110, 30);
+            cardLibrary.Controls.Add(segSource);
+
+            lblSource = MakeLabel(cardLibrary, "", 316, 58, 200, 36, 8.75F);
+            lblSource.TextAlign = ContentAlignment.MiddleRight;
+            lblSource.AutoEllipsis = true;
+
+            lblDb = MakeLabel(cardLibrary, "", 24, 101, 492, 18, 8.5F);
+            inputDb = new UiInput();
+            inputDb.Location = new Point(22, 120);
+            inputDb.Size = new Size(496, 32);
+            inputDb.Inner.ReadOnly = true;
+            inputDb.Inner.TabStop = false;
+            inputDb.Inner.Font = new Font("Microsoft YaHei UI", 8.25F);
+            cardLibrary.Controls.Add(inputDb);
+
+            lblDefaultDb = MakeLabel(cardLibrary, "", 24, 156, 492, 17, 8F);
+            lblDefaultDb.AutoEllipsis = true;
+
+            btnBrowse = MakeButton(cardLibrary, "", 22, 177, 106, 32);
             btnBrowse.Click += delegate
             {
                 using (OpenFileDialog d = new OpenFileDialog())
@@ -1713,74 +2061,66 @@ namespace SeratoBuddy
                     if (d.ShowDialog(this) == DialogResult.OK)
                     {
                         data.SetDbPath(d.FileName);
-                        txtDb.Text = data.DbPath;
+                        inputDb.Text = data.DbPath;
                     }
                 }
             };
+            btnDefault = MakeButton(cardLibrary, "", 140, 177, 132, 32);
             btnDefault.Click += delegate
             {
                 data.SetDbPath(data.DefaultDbPath);
-                txtDb.Text = data.DbPath;
+                inputDb.Text = data.DbPath;
             };
 
-            lblTheme = MakeLabel("", x, 192, 10F, true);
-            rbDark = new RadioButton();
-            rbDark.AutoSize = true;
-            rbDark.Location = new Point(x, 218);
-            rbDark.CheckedChanged += delegate
+            // ---- appearance ----
+            cardAppearance = new UiCard();
+            cardAppearance.Location = new Point(20, 332);
+            cardAppearance.Size = new Size(540, 128);
+            Controls.Add(cardAppearance);
+
+            lblTheme = MakeLabel(cardAppearance, "", 24, 58, 240, 17, 8.5F);
+            segTheme = new UiSegmented();
+            segTheme.Location = new Point(22, 76);
+            segTheme.Size = new Size(244, 36);
+            segTheme.SelectedIndexChanged += delegate
             {
-                if (loading || !rbDark.Checked) return;
-                onTheme(false);
+                if (loading) return;
+                if (onTheme != null) onTheme(segTheme.SelectedIndex == 1);
                 RefreshTheme();
             };
-            Controls.Add(rbDark);
-            rbLight = new RadioButton();
-            rbLight.AutoSize = true;
-            rbLight.Location = new Point(x + 90, 218);
-            rbLight.CheckedChanged += delegate
-            {
-                if (loading || !rbLight.Checked) return;
-                onTheme(true);
-                RefreshTheme();
-            };
-            Controls.Add(rbLight);
+            cardAppearance.Controls.Add(segTheme);
 
-            lblLang = MakeLabel("", x, 258, 10F, true);
-            rbZh = new RadioButton();
-            rbZh.Text = "中文";
-            rbZh.AutoSize = true;
-            rbZh.Location = new Point(x, 284);
-            rbZh.CheckedChanged += delegate
+            lblLang = MakeLabel(cardAppearance, "", 294, 58, 220, 17, 8.5F);
+            segLang = new UiSegmented();
+            segLang.Location = new Point(292, 76);
+            segLang.Size = new Size(224, 36);
+            segLang.SelectedIndexChanged += delegate
             {
-                if (loading || !rbZh.Checked) return;
-                onLanguage(false);
+                if (loading) return;
+                bool en = segLang.SelectedIndex == 1;
+                if (onLanguage != null) onLanguage(en);
                 RefreshText();
             };
-            Controls.Add(rbZh);
-            rbEn = new RadioButton();
-            rbEn.Text = "English";
-            rbEn.AutoSize = true;
-            rbEn.Location = new Point(x + 90, 284);
-            rbEn.CheckedChanged += delegate
-            {
-                if (loading || !rbEn.Checked) return;
-                onLanguage(true);
-                RefreshText();
-            };
-            Controls.Add(rbEn);
+            cardAppearance.Controls.Add(segLang);
 
-            lblState = MakeLabel("", x, 324, 10F, true);
-            txtState = new TextBox();
-            txtState.Location = new Point(x, 350);
-            txtState.Size = new Size(w, 26);
-            txtState.ReadOnly = true;
-            txtState.BorderStyle = BorderStyle.FixedSingle;
-            Controls.Add(txtState);
-            lblStateHint = MakeLabel("", x, 380, 8.5F, false);
-            lblStateHint.AutoSize = false;
-            lblStateHint.Size = new Size(w, 18);
+            // ---- local storage ----
+            cardStorage = new UiCard();
+            cardStorage.Location = new Point(20, 470);
+            cardStorage.Size = new Size(540, 168);
+            Controls.Add(cardStorage);
+
+            inputState = new UiInput();
+            inputState.Location = new Point(22, 60);
+            inputState.Size = new Size(496, 32);
+            inputState.Inner.ReadOnly = true;
+            inputState.Inner.TabStop = false;
+            inputState.Inner.Font = new Font("Microsoft YaHei UI", 8.25F);
+            cardStorage.Controls.Add(inputState);
+
+            lblStateHint = MakeLabel(cardStorage, "", 24, 97, 492, 17, 8F);
             lblStateHint.AutoEllipsis = true;
-            btnOpenState = MakeButton("", x, 404, 130, 30);
+
+            btnOpenState = MakeButton(cardStorage, "", 22, 121, 138, 32);
             btnOpenState.Click += delegate
             {
                 try
@@ -1792,7 +2132,7 @@ namespace SeratoBuddy
                 }
                 catch { }
             };
-            btnChangeState = MakeButton("", x + 140, 404, 100, 30);
+            btnChangeState = MakeButton(cardStorage, "", 170, 121, 112, 32);
             btnChangeState.Click += delegate
             {
                 using (FolderBrowserDialog d = new FolderBrowserDialog())
@@ -1803,153 +2143,174 @@ namespace SeratoBuddy
                     if (d.ShowDialog(this) == DialogResult.OK)
                     {
                         data.SetDataDir(d.SelectedPath);
-                        txtState.Text = data.StatePath;
+                        inputState.Text = data.StatePath;
                     }
                 }
             };
-            btnDefaultState = MakeButton("", x + 250, 404, 100, 30);
+            btnDefaultState = MakeButton(cardStorage, "", 292, 121, 132, 32);
             btnDefaultState.Click += delegate
             {
                 data.SetDataDir(null);
-                txtState.Text = data.StatePath;
+                inputState.Text = data.StatePath;
             };
 
-            btnAbout = MakeButton("", x, 450, 160, 32);
+            // ---- footer actions ----
+            btnAbout = MakeButton(this, "", 20, 670, 174, 36);
             btnAbout.Click += delegate
             {
                 using (AboutForm af = new AboutForm()) af.ShowDialog(this);
             };
-            btnClose = MakeButton("", x + w - 96, 450, 96, 32);
+            btnCloud = MakeButton(this, "", 204, 670, 174, 36);
+            btnCloud.Tag = "primary";
+            btnCloud.Click += delegate
+            {
+                openCloud = true;
+                Close();
+            };
+            btnClose = MakeButton(this, "", 456, 670, 104, 36);
+            btnClose.Tag = "ghost";
             btnClose.Click += delegate { Close(); };
             AcceptButton = btnClose;
             CancelButton = btnClose;
 
             loading = true;
-            rbLight.Checked = data.LightTheme;
-            rbDark.Checked = !data.LightTheme;
-            rbZh.Checked = !Lang.En;
-            rbEn.Checked = Lang.En;
+            if (data.LightTheme) segTheme.SelectedIndex = 1; else segTheme.SelectedIndex = 0;
+            segLang.SelectedIndex = Lang.En ? 1 : 0;
             loading = false;
-            txtDb.Text = data.DbPath;
-            txtState.Text = data.StatePath;
+            inputDb.Text = data.DbPath;
+            inputState.Text = data.StatePath;
+
             RefreshText();
             RefreshTheme();
+            Shown += delegate { UpdateWindowRegion(); };
+            Paint += delegate(object s, PaintEventArgs pe)
+            {
+                pe.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+                using (GraphicsPath gp = UiTheme.RoundRect(new RectangleF(0.5f, 0.5f, Width - 1f, Height - 1f), 18f))
+                using (Pen p = new Pen(BuddyForm.Sep1Color, 1f)) pe.Graphics.DrawPath(p, gp);
+            };
+        }
+
+        protected override CreateParams CreateParams
+        {
+            get
+            {
+                CreateParams cp = base.CreateParams;
+                cp.ClassStyle |= 0x20000;
+                return cp;
+            }
+        }
+
+        protected override void OnResize(EventArgs e)
+        {
+            base.OnResize(e);
+            UpdateWindowRegion();
+        }
+
+        private void UpdateWindowRegion()
+        {
+            if (Width <= 0 || Height <= 0) return;
+            try
+            {
+                using (GraphicsPath gp = UiTheme.RoundRect(new RectangleF(0f, 0f, Width, Height), 18f)) Region = new Region(gp);
+            }
+            catch { }
+        }
+
+        private Label MakeLabel(Control parent, string text, int x, int y, int w, int h, float size)
+        {
+            Label l = new Label();
+            l.Text = text;
+            l.Location = new Point(x, y);
+            l.Size = new Size(w, h);
+            l.AutoSize = false;
+            l.AutoEllipsis = false;
+            l.Font = new Font("Microsoft YaHei UI", size);
+            parent.Controls.Add(l);
+            return l;
+        }
+
+        private UiButton MakeButton(Control parent, string text, int x, int y, int w, int h)
+        {
+            UiButton b = new UiButton();
+            b.Text = text;
+            b.Location = new Point(x, y);
+            b.Size = new Size(w, h);
+            b.TabStop = false;
+            parent.Controls.Add(b);
+            return b;
         }
 
         private void RefreshText()
         {
             Text = Lang.S("设置", "Settings");
-            lblTitle.Text = Lang.S("HOW 2 DJ 设置", "HOW 2 DJ Settings");
-            lblSource.Text = Lang.S("数据源", "Source");
-            cmbSource.Items[0] = Lang.S("自动检测", "Auto");
-            int sourceIndex = data.SourceMode == "serato" ? 1 : (data.SourceMode == "rekordbox" ? 2 : 0);
+            hero.Title = Lang.S("偏好设置", "Preferences");
+            hero.Subtitle = Lang.S("数据源、外观与本地数据 · 更改会立即生效", "Source, appearance and local data · Changes apply instantly");
+            cardLibrary.Title = Lang.S("曲库与数据源", "Library & data source");
+            cardAppearance.Title = Lang.S("外观与语言", "Appearance & language");
+            cardStorage.Title = Lang.S("本地数据存储", "Local data storage");
+
             bool oldLoading = loading;
             loading = true;
-            cmbSource.SelectedIndex = sourceIndex;
+            segSource.Items = new string[] { Lang.S("自动检测", "Auto"), "Serato", "Rekordbox" };
+            int sourceIndex = data.SourceMode == "serato" ? 1 : (data.SourceMode == "rekordbox" ? 2 : 0);
+            segSource.SelectedIndex = sourceIndex;
             loading = oldLoading;
+            lblSource.Text = Lang.S("当前使用：" + data.SourceName, "Active: " + data.SourceName);
             lblDb.Text = Lang.S(data.SourceName + " 曲库位置", data.SourceName + " library location");
+            lblDefaultDb.Text = Lang.S("默认位置：", "Default: ") + data.DefaultDbPath;
             btnBrowse.Text = Lang.S("更改…", "Change…");
             btnDefault.Text = Lang.S("恢复默认", "Restore default");
-            btnDefault.Location = new Point(130, 140);
-            btnDefault.Size = Lang.En ? new Size(140, 30) : new Size(110, 30);
-            lblDbHint.Text = Lang.S("默认位置：", "Default: ") + data.DefaultDbPath;
+
             lblTheme.Text = Lang.S("界面主题", "Theme");
-            rbDark.Text = Lang.S("暗色", "Dark");
-            rbLight.Text = Lang.S("亮色（奶油纸）", "Light (cream)");
-            lblLang.Text = Lang.S("语言", "Language");
-            rbZh.Text = "中文";
-            rbEn.Text = "English";
-            lblState.Text = Lang.S("接歌历史数据", "Mix history data");
-            lblStateHint.Text = Lang.S("接歌记忆、曲风修改和窗口设置都保存在这个 state.json 里",
-                "Mix memory, style overrides and window settings are stored in this state.json");
+            lblLang.Text = Lang.S("语言 / Language", "Language");
+            loading = true;
+            segTheme.Items = new string[] { Lang.S("暗色", "Dark"), Lang.S("亮色（奶油纸）", "Light (cream)") };
+            segTheme.SelectedIndex = data.LightTheme ? 1 : 0;
+            segLang.Items = new string[] { "中文", "English" };
+            segLang.SelectedIndex = Lang.En ? 1 : 0;
+            loading = false;
+
+            lblStateHint.Text = Lang.S("接歌记忆、曲风修改、窗口设置和 Set 都保存在这个 state.json 里",
+                "Mix memory, style overrides, window settings and sets are stored in this state.json");
             btnOpenState.Text = Lang.S("打开所在文件夹", "Open folder");
             btnChangeState.Text = Lang.S("更改位置…", "Change…");
             btnDefaultState.Text = Lang.S("恢复默认", "Restore default");
             btnAbout.Text = Lang.S("关于 HOW 2 DJ", "About HOW 2 DJ");
+            btnCloud.Text = Lang.S("云端账号…", "Cloud account…");
             btnClose.Text = Lang.S("关闭", "Close");
-            if (Lang.En)
-            {
-                btnOpenState.Location = new Point(20, 404);
-                btnOpenState.Size = new Size(110, 30);
-                btnChangeState.Location = new Point(140, 404);
-                btnChangeState.Size = new Size(100, 30);
-                btnDefaultState.Location = new Point(250, 404);
-                btnDefaultState.Size = new Size(125, 30);
-            }
-            else
-            {
-                btnOpenState.Location = new Point(20, 404);
-                btnOpenState.Size = new Size(130, 30);
-                btnChangeState.Location = new Point(160, 404);
-                btnChangeState.Size = new Size(100, 30);
-                btnDefaultState.Location = new Point(270, 404);
-                btnDefaultState.Size = new Size(100, 30);
-            }
-        }
-
-        private Label MakeLabel(string text, int x, int y, float size, bool bold)
-        {
-            Label l = new Label();
-            l.Text = text;
-            l.Location = new Point(x, y);
-            l.AutoSize = true;
-            l.Font = new Font("Microsoft YaHei UI", size, bold ? FontStyle.Bold : FontStyle.Regular);
-            Controls.Add(l);
-            return l;
-        }
-
-        private Button MakeButton(string text, int x, int y, int w, int h)
-        {
-            Button b = new Button();
-            b.Text = text;
-            b.Location = new Point(x, y);
-            b.Size = new Size(w, h);
-            b.FlatStyle = FlatStyle.Flat;
-            b.FlatAppearance.BorderSize = 1;
-            b.FlatAppearance.BorderColor = BuddyForm.TabInactive;
-            b.FlatAppearance.MouseOverBackColor = BuddyForm.CardHover;
-            b.FlatAppearance.MouseDownBackColor = BuddyForm.ButtonDown;
-            b.BackColor = BuddyForm.CardBg;
-            b.ForeColor = BuddyForm.TextMain;
-            b.Cursor = Cursors.Hand;
-            b.TabStop = false;
-            Controls.Add(b);
-            return b;
+            hero.Invalidate();
+            cardLibrary.Invalidate(); cardAppearance.Invalidate(); cardStorage.Invalidate();
+            Invalidate(true);
         }
 
         private void RefreshTheme()
         {
             BackColor = BuddyForm.Bg;
             ForeColor = BuddyForm.TextMain;
-            lblTitle.ForeColor = BuddyForm.TextMain;
-            lblSource.ForeColor = BuddyForm.TextMain;
-            lblDb.ForeColor = BuddyForm.TextMain;
-            lblTheme.ForeColor = BuddyForm.TextMain;
-            lblLang.ForeColor = BuddyForm.TextMain;
-            lblState.ForeColor = BuddyForm.TextMain;
-            lblDbHint.ForeColor = BuddyForm.TextSub;
-            lblStateHint.ForeColor = BuddyForm.TextSub;
-            txtDb.BackColor = BuddyForm.CardBg;
-            txtDb.ForeColor = BuddyForm.TextMain;
-            cmbSource.BackColor = BuddyForm.CardBg;
-            cmbSource.ForeColor = BuddyForm.TextMain;
-            txtState.BackColor = BuddyForm.CardBg;
-            txtState.ForeColor = BuddyForm.TextMain;
-            RadioButton[] radios = { rbDark, rbLight, rbZh, rbEn };
-            foreach (RadioButton r in radios)
+            hero.BackColor = BuddyForm.Bg;
+            hero.Invalidate();
+            cardLibrary.ApplyTheme();
+            cardAppearance.ApplyTheme();
+            cardStorage.ApplyTheme();
+            segSource.ApplyTheme();
+            segTheme.ApplyTheme();
+            segLang.ApplyTheme();
+            inputDb.ApplyTheme();
+            inputState.ApplyTheme();
+            Label[] labels = { lblSource, lblDb, lblDefaultDb, lblTheme, lblLang, lblStateHint };
+            foreach (Label l in labels)
             {
-                r.ForeColor = BuddyForm.TextMain;
-                r.BackColor = BuddyForm.Bg;
+                l.BackColor = BuddyForm.CardBg;
+                l.ForeColor = BuddyForm.TextSub;
             }
-            Button[] btns = { btnBrowse, btnDefault, btnOpenState, btnChangeState, btnDefaultState, btnAbout, btnClose };
-            foreach (Button b in btns)
+            UiButton[] buttons = { btnBrowse, btnDefault, btnOpenState, btnChangeState, btnDefaultState, btnCloud, btnAbout, btnClose };
+            foreach (UiButton b in buttons)
             {
-                b.BackColor = BuddyForm.CardBg;
-                b.ForeColor = BuddyForm.TextMain;
-                b.FlatAppearance.BorderColor = BuddyForm.TabInactive;
-                b.FlatAppearance.MouseOverBackColor = BuddyForm.CardHover;
-                b.FlatAppearance.MouseDownBackColor = BuddyForm.ButtonDown;
+                string tag = b.Tag as string;
+                b.ApplyTheme(tag == "primary", tag == "ghost");
             }
+            Invalidate(true);
         }
     }
 
@@ -2016,7 +2377,7 @@ namespace SeratoBuddy
             Controls.Add(sub);
 
             Label version = new Label();
-            version.Text = Lang.S("版本 1.1", "Version 1.1");
+            version.Text = Lang.S("版本 2.0", "Version 2.0");
             version.Font = new Font("Microsoft YaHei UI", 9.5F, FontStyle.Bold);
             version.ForeColor = BuddyForm.Accent;
             version.AutoSize = false;

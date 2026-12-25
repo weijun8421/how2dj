@@ -8,7 +8,7 @@
 
 下一首接什么？先看一眼。
 
-[中文](README.md) | [English](README_EN.md)
+[项目主页](https://weijun8421.github.io/how2dj/) | [中文](README.md) | [English](README_EN.md)
 
 ![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-0078D4)
 ![.NET](https://img.shields.io/badge/.NET-Framework%204.8-512BD4)
@@ -20,14 +20,30 @@
 
 ![HOW 2 DJ 宣传总览](docs/promo/00-overview.png)
 
-## v1.1 更新
+## v2.0 更新
+
+![HOW 2 DJ v2.0：接歌推荐、Set 编排与云端分享](docs/promo/08-v2.0-overview.png)
+
+- **云端账号（可选）**：支持注册、邮箱验证、登录和退出；登录后可以上传或下载外观与曲库偏好，也可以同步自己的接歌历史。
+- **跨用户接歌推荐**：基于大家上传的切歌记录，查看「这首歌之后其他 DJ 常接什么」、有多少位 DJ 这样接、平均在几分几秒切入。本地曲库没有的歌会标记为「歌曲缺失」。
+- **Set 编排**：新建并命名自己的 Set，按当前歌曲、曲库搜索或今日曲目添加歌曲，调整顺序，为每首设置计划播放秒数。
+- **本场时间轴**：点击「开始本场」后显示每首的计划切歌时刻，底部实时提示当前曲目、下一首、倒计时和本场进度。
+- **Set 分享**：把 Set 发布到云端并设为公开；在「公共 Set」中预览别人的曲目编排、作者、风格、总时长和切歌点，再一键导入本地。
+- **新界面**：重做 Set 管理、设置、歌曲搜索和云端账号窗口。暗色主题采用午夜蓝 + 天蓝强调色，奶油纸主题保留暖橙；提供矢量设置图标、独立悬停/按下状态。
+- **登录与注册分离**：登录只显示邮箱和密码；注册时才显示确认密码与「返回登录」。
+- **Serato 实测增强**：没有 `-wal/-shm` 时以只读 `immutable` 方式读取曲库；通过 Windows 音频会话判断暂停/恢复，暂停后回退到「上一次播放」，恢复后自动切回「正在播放」。
+- **更快的接歌记忆**：新发生的接歌立即进入「常接歌曲」和下一首评分，无需等待 Serato 完整写完历史行。
+
+![v2.0 Set 编排](docs/promo/09-v2.0-set.png)
+
+![v2.0 云端与公共 Set](docs/promo/10-v2.0-cloud.png)
+
+<details>
+<summary>v1.1：Serato / Rekordbox 双数据源</summary>
 
 ![HOW 2 DJ v1.1：Serato / Rekordbox 双数据源](docs/promo/07-v1.1-rekordbox.png)
 
-- 新增 **Rekordbox 6 / 7** 支持：曲库读取、实时 Deck 识别、前后曲和常接歌曲。
-- 设置里可选择 **自动检测 / Serato / Rekordbox**，也可手动修改曲库位置。
-- Rekordbox 增加本地补充接歌记录，**EXPORT 模式**下也能先看到前后曲。
-- 前后曲默认优先显示完整记录，实时跟随约 0.7 秒。
+</details>
 
 ## 这是什么
 
@@ -52,6 +68,10 @@ Serato 数据来自本机 `master.sqlite`；Rekordbox 数据来自 `master.db`�
 - **数据源**：自动检测正在运行的软件（也可在设置里手动选 Serato / Rekordbox）；曲库位置可手动更改。
 - **设置**：切换数据源、更改曲库位置、更改接歌历史数据保存位置、切换主题、切换语言、打开关于。
 - **窗口**：无边框圆角、可拖边/拖角缩放、记住位置与大小、可置顶。
+- **云端推荐**：主界面「云端」标签页聚合其他用户在这首歌之后的实际接歌选择；推荐会参考本地接歌记忆与 BPM / 调性。
+- **Set 管理**：支持新建、删除、改名、设置风格与备注、添加当前歌曲或搜索添加、上下移动、移除、编辑单首播放秒数、开始/停止本场。
+- **公开 Set**：浏览、预览、导入公共 Set；也可以把自己的 Set 公开到云端或更新已发布的版本。
+- **可选云同步**：不登录也能使用全部本地接歌与 Set 功能；登录仅用于配置、历史和分享。
 
 ## 界面
 
@@ -68,7 +88,7 @@ Serato 数据来自本机 `master.sqlite`；Rekordbox 数据来自 `master.db`�
 ## 快速开始
 
 1. 启动 Serato DJ Lite / Pro 或 Rekordbox 6 / 7，并让曲库至少生成过一次。
-2. 下载并双击 [`release/HOW2DJ.exe`](release/HOW2DJ.exe)（免安装）。
+2. 下载并双击 [`release/HOW2DJ.exe`](release/HOW2DJ.exe)（免安装），或前往 [GitHub Releases](https://github.com/weijun8421/how2dj/releases/latest) 下载 `HOW2DJ-v2.0.exe`。
 3. 在对应软件里播放歌曲，小窗会自动跟上。程序会在后台自动选择正在运行的软件；如果两个都开着，请到 **设置 → 数据源** 手动选择。
 
 **系统要求**
