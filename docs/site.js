@@ -24,6 +24,31 @@
   document.addEventListener('keydown', function (event) {
     if (event.key === 'Escape') downloadMenus.forEach(function (menu) { menu.open = false; });
   });
+  var launchHelpers = Array.prototype.slice.call(document.querySelectorAll('.mac-launch-help'));
+  function closeLaunchHelp() {
+    launchHelpers.forEach(function (button) {
+      var panel = document.getElementById(button.getAttribute('aria-controls'));
+      if (panel) panel.hidden = true;
+      button.setAttribute('aria-expanded', 'false');
+    });
+  }
+  launchHelpers.forEach(function (button) {
+    var panel = document.getElementById(button.getAttribute('aria-controls'));
+    if (!panel) return;
+    button.addEventListener('click', function (event) {
+      event.stopPropagation();
+      var shouldOpen = panel.hidden;
+      closeLaunchHelp();
+      panel.hidden = !shouldOpen;
+      button.setAttribute('aria-expanded', shouldOpen ? 'true' : 'false');
+    });
+  });
+  document.addEventListener('click', function (event) {
+    if (!event.target.closest('.mac-cta-stack')) closeLaunchHelp();
+  });
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape') closeLaunchHelp();
+  });
   var reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
   document.querySelectorAll('[data-demo-carousel]').forEach(function (carousel) {
     var showcase = carousel.closest('.mac-showcase');

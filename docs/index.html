@@ -37,7 +37,19 @@
         <p class="lead">HOW 2 DJ 是挂在桌面上的接歌搭档。Windows 与 macOS 原生版本同步更新：它跟着正在播放的歌，告诉你前后接过谁、下一首可以放什么；还能把今晚想放的歌排成一场 Set，到点提醒你切歌。</p>
         <div class="actions">
           <a class="btn primary" href="https://github.com/weijun8421/how2dj/releases/latest/download/HOW2DJ-v2.0.exe"><span class="win">⊞</span><span><small>下载 Windows 版</small>HOW 2 DJ 2.0 · 约 0.4 MB</span></a>
-          <a class="btn mac" href="https://github.com/weijun8421/how2dj/releases/latest/download/HOW2DJ-v2.0-macOS-arm64.dmg"><span class="mac-icon">⌘</span><span><small>下载 macOS 版</small>HOW 2 DJ 2.0 · 约 1.2 MB</span></a>
+          <div class="mac-cta-stack">
+            <a class="btn mac" href="https://github.com/weijun8421/how2dj/releases/latest/download/HOW2DJ-v2.0-macOS-arm64.dmg"><span class="mac-icon">⌘</span><span><small>下载 macOS 版</small>HOW 2 DJ 2.0 · 约 1.2 MB</span></a>
+            <button class="mac-launch-help" type="button" aria-expanded="false" aria-controls="mac-gatekeeper-help"><span>i</span>首次打开提示“无法验证开发者”？<b class="help-arrow">⌄</b></button>
+            <div class="mac-gatekeeper-panel" id="mac-gatekeeper-help" hidden>
+              <h4>macOS 首次打开说明</h4>
+              <p>当前 DMG 使用临时签名，未经过 Apple 公证。Gatekeeper 会拦截从互联网下载的应用，这不代表检测到恶意软件。</p>
+              <ol>
+                <li><b>系统设置 → 隐私与安全性</b><span>找到 HOW2DJ 的拦截提示，点击“仍要打开”，再输入 Mac 密码。</span></li>
+                <li><b>在“应用程序”中右键 HOW2DJ → 打开</b><span>出现确认窗口后，再次点击“打开”。</span></li>
+              </ol>
+              <div class="mac-gatekeeper-code"><span>也可在终端移除隔离标记（仅在确认来自 GitHub Release 时）</span><code>xattr -dr com.apple.quarantine /Applications/HOW2DJ.app</code></div>
+            </div>
+          </div>
           <a class="btn ghost" href="https://github.com/weijun8421/how2dj/releases/latest">查看 Release <span>↗</span></a>
         </div>
         <div class="micro"><span>Windows + macOS</span><span>原生应用</span><span>免费开源</span><span>登录可选</span></div>
