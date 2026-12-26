@@ -390,37 +390,43 @@ struct OverviewPromo: View {
     var body: some View {
         ZStack {
             PromoBackground()
-            HStack(spacing: 50) {
-                VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: 0) {
+                HStack {
                     Eyebrow(text: "HOW 2 DJ 2.0 · WINDOWS + MACOS")
-                    Text("接歌有提示，").font(.system(size: 78, weight: .heavy)).foregroundStyle(.white).padding(.top, 20)
-                    Text("整场有安排。").font(.system(size: 78, weight: .heavy)).foregroundStyle(LinearGradient(colors: [Color(hex: 0x95CCFF), Color(hex: 0x73E0E5)], startPoint: .leading, endPoint: .trailing))
-                    Text("实时识别 Serato、上一首下一首、智能下一首推荐、封面与搜索、Set 编排与倒计时、云端配置与接歌历史同步、公共 Set 分享。").font(.system(size: 22)).foregroundStyle(Color(hex: 0xB8CBE3)).lineSpacing(8).padding(.top, 20).frame(maxWidth: 640, alignment: .leading)
-                    HStack(spacing: 12) {
-                        badge("⊞ Windows 10/11")
-                        badge("⌘ macOS 14+")
-                        badge("免费开源")
-                    }.padding(.top, 28)
                     Spacer()
-                    Text("github.com/weijun8421/how2dj").font(.system(size: 19, weight: .medium, design: .monospaced)).foregroundStyle(Color(hex: 0x75B8FF))
+                    Text("v2.0").font(.system(size: 19, weight: .heavy, design: .rounded)).foregroundStyle(Color(hex: 0x07172F))
+                        .padding(.horizontal, 18).padding(.vertical, 7).background(Color(hex: 0x75B8FF), in: Capsule())
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                ZStack {
-                    ScreenshotBox(image: shots.image("main"), width: 600, height: 748, rotation: 1.2)
-                    floatingTag("Set 时间轴", icon: "clock.fill").offset(x: 185, y: 238)
-                    floatingTag("云端 / 历史", icon: "cloud.fill").offset(x: -195, y: 132)
-                }
-                .frame(width: 650)
-            }
-            .padding(.horizontal, 70).padding(.vertical, 64)
-        }
-    }
+                Text("接歌有提示，").font(.system(size: 76, weight: .heavy)).foregroundStyle(.white).padding(.top, 20)
+                Text("整场有安排。").font(.system(size: 76, weight: .heavy)).foregroundStyle(LinearGradient(colors: [.white, Color(hex: 0x78BDFF), Color(hex: 0x73E0E5)], startPoint: .leading, endPoint: .trailing))
+                Text("实时识别 Serato、上一首下一首、智能下一首推荐、封面搜索、Set 倒计时与可选云同步。").font(.system(size: 21, weight: .medium)).foregroundStyle(Color(hex: 0xB6C9E1)).padding(.top, 12)
 
-    private func badge(_ text: String) -> some View {
-        Text(text).font(.system(size: 16, weight: .bold)).foregroundStyle(Color(hex: 0xD4E6FF))
-            .padding(.horizontal, 16).padding(.vertical, 8)
-            .background(Color.white.opacity(0.07), in: Capsule())
-            .overlay(Capsule().stroke(Color.white.opacity(0.1), lineWidth: 1))
+                ZStack {
+                    ScreenshotBox(image: shots.image("main"), width: 470, height: 586, radius: 27, rotation: -5)
+                        .offset(x: -120, y: 10)
+                    ScreenshotBox(image: shots.image("next"), width: 470, height: 586, radius: 27, rotation: 4.2)
+                        .offset(x: 120, y: 38)
+                    floatingTag("正在播放 · Midnight Drive · 128 BPM", icon: "waveform").offset(x: 285, y: -265)
+                    floatingTag("下一首 · 同调 8A · BPM +1.0", icon: "wand.and.stars").offset(x: -285, y: 270)
+                }
+                .frame(maxWidth: .infinity, minHeight: 635, maxHeight: 635)
+
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 3), spacing: 12) {
+                    FeatureChip(icon: "waveform", title: "实时跟随 Serato")
+                    FeatureChip(icon: "arrow.left.arrow.right", title: "上一首 / 下一首")
+                    FeatureChip(icon: "wand.and.stars", title: "BPM + Camelot 推荐")
+                    FeatureChip(icon: "music.note", title: "内嵌封面与搜索")
+                    FeatureChip(icon: "timeline.selection", title: "Set 编排与倒计时")
+                    FeatureChip(icon: "cloud.fill", title: "云端与双主题")
+                }
+                HStack {
+                    Text("免费开源 · 登录可选 · Windows + macOS 同一 v2.0").font(.system(size: 17, weight: .semibold)).foregroundStyle(Color(hex: 0x9DB8D8))
+                    Spacer()
+                    Text("github.com/weijun8421/how2dj").font(.system(size: 16, weight: .medium, design: .monospaced)).foregroundStyle(Color(hex: 0x75B8FF))
+                }.padding(.top, 18)
+            }
+            .padding(.horizontal, 64).padding(.vertical, 54)
+        }
     }
 
     private func floatingTag(_ text: String, icon: String) -> some View {
@@ -583,8 +589,14 @@ struct PromoTool {
             ("04-cloud.png", AnyView(CloudPromo(shots: shots)), 1080, 1350),
             ("05-themes-details.png", AnyView(ThemesPromo(shots: shots)), 1080, 1350),
             ("06-download.png", AnyView(DownloadPromo(shots: shots)), 1080, 1350),
-            ("00-overview.png", AnyView(OverviewPromo(shots: shots)), 1600, 900)
+            ("00-overview.png", AnyView(OverviewPromo(shots: shots)), 1080, 1350)
         ]
+        if mode == "overview-only" {
+            let image = snapshot(OverviewPromo(shots: shots), width: 1080, height: 1350)
+            try writePNG(image, to: output.appendingPathComponent("00-overview.png"))
+            print("overview")
+            return
+        }
         if mode == "scenes-only" {
             for scene in 0..<6 {
                 let image = snapshot(DemoFrame(shots: shots, scene: scene, progress: 1), width: 720, height: 405)
