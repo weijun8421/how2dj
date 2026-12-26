@@ -26,36 +26,61 @@
   });
   var reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
   document.querySelectorAll('[data-demo-carousel]').forEach(function (carousel) {
+    var showcase = carousel.closest('.mac-showcase');
     var slides = Array.prototype.slice.call(carousel.querySelectorAll('.mac-demo-slides img'));
-    var dots = Array.prototype.slice.call(carousel.querySelectorAll('.mac-demo-dots button'));
-    var caption = carousel.querySelector('[data-demo-caption]');
+    var tabs = showcase ? Array.prototype.slice.call(showcase.querySelectorAll('[data-demo-tab]')) : [];
+    var note = showcase ? showcase.querySelector('[data-demo-note]') : null;
+    var progress = carousel.querySelector('.mac-demo-progress span');
+    var duration = parseInt(carousel.getAttribute('data-demo-duration') || '2800', 10);
+    carousel.style.setProperty('--demo-duration', duration + 'ms');
     var current = 0;
     var timer = null;
     var visible = false;
     var paused = false;
-    function show(index) {
+    function restartProgress() {
+      if (!progress || (reducedMotion && reducedMotion.matches)) return;
+      progress.classList.remove('running', 'paused');
+      progress.style.width = '';
+      void progress.offsetWidth;
+      progress.classList.add('running');
+    }
+    function show(index, animate) {
       current = (index + slides.length) % slides.length;
       slides.forEach(function (slide, i) { slide.classList.toggle('active', i === current); });
-      dots.forEach(function (dot, i) { dot.classList.toggle('active', i === current); });
-      if (caption && slides[current]) caption.textContent = slides[current].getAttribute('data-caption') || '';
+      tabs.forEach(function (tab, i) { tab.classList.toggle('active', i === current); });
+      var active = slides[current];
+      if (note && active) {
+        note.textContent = active.getAttribute('data-note') || '';
+        if (animate) {
+          var card = note.closest('.mac-float-note');
+          if (card) { card.classList.remove('swap'); void card.offsetWidth; card.classList.add('swap'); }
+        }
+      }
+      if (animate) restartProgress();
     }
-    function stop() { if (timer) { window.clearInterval(timer); timer = null; } }
+    function stop() {
+      if (timer) { window.clearInterval(timer); timer = null; }
+      if (progress) progress.classList.add('paused');
+    }
     function start() {
       if (timer || !visible || paused || (reducedMotion && reducedMotion.matches)) return;
-      timer = window.setInterval(function () { show(current + 1); }, 2400);
+      restartProgress();
+      timer = window.setInterval(function () { show(current + 1, true); }, duration);
     }
-    dots.forEach(function (dot, index) {
-      dot.addEventListener('click', function () { show(index); stop(); start(); });
+    tabs.forEach(function (tab, index) {
+      tab.addEventListener('click', function () { show(index, true); stop(); start(); });
     });
-    carousel.addEventListener('mouseenter', function () { paused = true; stop(); });
-    carousel.addEventListener('mouseleave', function () { paused = false; start(); });
+    var hoverTarget = showcase || carousel;
+    hoverTarget.addEventListener('mouseenter', function () { paused = true; stop(); });
+    hoverTarget.addEventListener('mouseleave', function () { paused = false; start(); });
     document.addEventListener('visibilitychange', function () { if (document.hidden) stop(); else start(); });
     if ('IntersectionObserver' in window) {
       var demoObserver = new IntersectionObserver(function (entries) {
         visible = entries[0].isIntersecting;
         if (visible) start(); else stop();
-      }, { threshold: 0.22 });
+      }, { threshold: 0.18 });
       demoObserver.observe(carousel);
     } else { visible = true; start(); }
+    show(0, false);
   });
 })();

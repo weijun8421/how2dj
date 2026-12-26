@@ -59,34 +59,57 @@
 
     <section id="macos" class="section mac-section wrap">
       <div class="section-head reveal"><div><span class="eyebrow">MACOS NATIVE · PART 00</span><h2>原生 macOS 版，<br><em>把接歌上下文带到你的 Mac。</em></h2></div><p>SwiftUI 原生应用，直接只读 Serato master.sqlite。实时识别、前后曲、智能推荐、封面与搜索、Set Studio、双主题和可选云同步，全部为 Mac 重新适配。</p></div>
-      <div class="mac-intro-grid">
-        <article class="mac-feature-card reveal"><span class="cloud-icon">⌘</span><h3>原生 SwiftUI</h3><p>不是网页套壳，不需要 .NET 或第三方运行时。支持 macOS 14+，采用标准标题栏、双主题、中英文与钥匙串保存云端令牌。</p></article>
-        <article class="mac-feature-card reveal"><span class="cloud-icon">◉</span><h3>Serato 只读实时读取</h3><p>有 WAL 时读取最新状态，没有日志时使用 immutable 只读模式。真实曲库、内嵌封面、上一首下一首与常接记录都能直接显示。</p></article>
-        <article class="mac-feature-card reveal"><span class="cloud-icon">⇅</span><h3>同一个 v2.0 云端</h3><p>Windows 与 macOS 共用版本号与云端账号：配置、接歌历史上传下载、跨用户推荐和公共 Set 都放在一起。</p></article>
-      </div>
-      <div class="mac-demo-wrap reveal">
-        <div class="mac-demo-copy"><span class="pill accent">小动画 · 功能速览</span><h3>6 个场景，快速看完 Mac 版能做什么。</h3><p>实时跟随 → 前后曲与下一首 → Set 时间轴 → 云端与双主题 → Windows / macOS 同一版本。</p><div class="actions"><a class="btn primary" href="https://github.com/weijun8421/how2dj/releases/latest/download/HOW2DJ-v2.0-macOS-arm64.dmg"><span class="mac-icon">⌘</span><span><small>下载 macOS 版</small>HOW2DJ-v2.0-macOS-arm64.dmg</span></a><a class="btn ghost" href="promo/macos/00-overview.png">查看总览图 <span>↗</span></a></div></div>
-        <figure class="mac-demo" data-demo-carousel>
-          <div class="mac-demo-slides">
-            <img class="active" src="media/macos-demo/01.jpg" width="720" height="405" decoding="async" data-caption="实时跟随 Serato · 歌曲、封面、BPM、调性与曲风" alt="实时跟随 Serato 播放">
-            <img src="media/macos-demo/02.jpg" width="720" height="405" loading="lazy" decoding="async" data-caption="上一首 / 下一首 · 实时历史与本地接歌记忆" alt="上一首与下一首接歌上下文">
-            <img src="media/macos-demo/03.jpg" width="720" height="405" loading="lazy" decoding="async" data-caption="下一首推荐 · BPM + Camelot + 接歌习惯" alt="下一首智能推荐">
-            <img src="media/macos-demo/04.jpg" width="720" height="405" loading="lazy" decoding="async" data-caption="Set Studio · 编排、切歌秒数与本场倒计时" alt="Set Studio 与时间轴">
-            <img src="media/macos-demo/05.jpg" width="720" height="405" loading="lazy" decoding="async" data-caption="云端与双主题 · 配置 / 历史上传下载、公共 Set" alt="云端账号与双主题">
-            <img src="media/macos-demo/06.jpg" width="720" height="405" loading="lazy" decoding="async" data-caption="Windows + macOS 同一 v2.0 · 免费开源、登录可选" alt="Windows 与 macOS 同一 v2.0">
-            <div class="mac-demo-dots" aria-label="演示场景切换"><button class="active" type="button" aria-label="场景 1"></button><button type="button" aria-label="场景 2"></button><button type="button" aria-label="场景 3"></button><button type="button" aria-label="场景 4"></button><button type="button" aria-label="场景 5"></button><button type="button" aria-label="场景 6"></button></div>
+      <div class="mac-showcase reveal">
+        <div class="mac-showcase-glow g1"></div><div class="mac-showcase-glow g2"></div>
+        <div class="mac-showcase-copy">
+          <span class="pill accent">LIVE WALKTHROUGH · 自动播放</span>
+          <h3>6 个瞬间，看完 Mac 版完整工作流。</h3>
+          <p>左侧场景会自动轮播，也可以直接点选。每个画面都来自真实 macOS 应用界面，不是静态功能清单。</p>
+          <div class="mac-scene-tabs" aria-label="功能演示场景">
+            <button class="active" type="button" data-demo-tab="0"><b>01</b><span><strong>实时跟随 Serato</strong><small>歌曲、封面、BPM、调性与曲风</small></span></button>
+            <button type="button" data-demo-tab="1"><b>02</b><span><strong>上一首 / 下一首</strong><small>真实历史顺序与本地接歌记忆</small></span></button>
+            <button type="button" data-demo-tab="2"><b>03</b><span><strong>下一首推荐</strong><small>BPM、Camelot 与接歌习惯综合排序</small></span></button>
+            <button type="button" data-demo-tab="3"><b>04</b><span><strong>Set Studio</strong><small>曲目编排、切歌秒数与本场倒计时</small></span></button>
+            <button type="button" data-demo-tab="4"><b>05</b><span><strong>云端与双主题</strong><small>配置 / 历史同步、公共 Set、中英文</small></span></button>
+            <button type="button" data-demo-tab="5"><b>06</b><span><strong>双平台 v2.0</strong><small>Windows + macOS 共用账号与云端</small></span></button>
           </div>
-          <figcaption><span data-demo-caption>实时跟随 Serato · 歌曲、封面、BPM、调性与曲风</span><a href="media/how2dj-macos-demo.gif" target="_blank" rel="noopener">下载轻量 GIF</a></figcaption>
-        </figure>
+          <div class="actions"><a class="btn primary" href="https://github.com/weijun8421/how2dj/releases/latest/download/HOW2DJ-v2.0-macOS-arm64.dmg"><span class="mac-icon">⌘</span><span><small>下载 macOS 版</small>HOW2DJ-v2.0-macOS-arm64.dmg</span></a><a class="btn ghost" href="promo/macos/00-overview.png">查看总览图 <span>↗</span></a></div>
+        </div>
+        <div class="mac-stage">
+          <div class="mac-stage-orbit o1"></div><div class="mac-stage-orbit o2"></div>
+          <div class="mac-stage-frame">
+            <div class="mac-stage-toolbar"><span><i></i> HOW 2 DJ · macOS Native</span><b>LIVE DEMO</b></div>
+            <figure class="mac-demo" data-demo-carousel data-demo-duration="2800">
+              <div class="mac-demo-slides">
+                <img class="active" src="media/macos-demo/01.jpg" width="720" height="405" decoding="async" data-note="● 正在播放 · Midnight Drive · 128 BPM · Am / 8A" alt="实时跟随 Serato 播放">
+                <img src="media/macos-demo/02.jpg" width="720" height="405" loading="lazy" decoding="async" data-note="↔ 上一首 City Lights · 当前 Midnight Drive · 下一首 Slow Motion" alt="上一首与下一首接歌上下文">
+                <img src="media/macos-demo/03.jpg" width="720" height="405" loading="lazy" decoding="async" data-note="✦ 下一首推荐 · 同调 8A · BPM +1.0 · 接过 1 次" alt="下一首智能推荐">
+                <img src="media/macos-demo/04.jpg" width="720" height="405" loading="lazy" decoding="async" data-note="◷ 本场进行中 · Midnight Drive · 距离切歌 01:59" alt="Set Studio 与时间轴">
+                <img src="media/macos-demo/05.jpg" width="720" height="405" loading="lazy" decoding="async" data-note="☁ 配置与接歌历史可上传 / 下载 · 128 条已恢复" alt="云端账号与双主题">
+                <img src="media/macos-demo/06.jpg" width="720" height="405" loading="lazy" decoding="async" data-note="⌘ Windows + macOS 2.0 · 免费开源 · 登录可选" alt="Windows 与 macOS 同一 v2.0">
+              </div>
+              <div class="mac-demo-progress"><span></span></div>
+            </figure>
+            <div class="mac-float-note"><i></i><span data-demo-note>● 正在播放 · Midnight Drive · 128 BPM · Am / 8A</span></div>
+          </div>
+        </div>
       </div>
-      <div class="mac-promo-overview reveal"><a href="promo/macos/00-overview.png"><img src="promo/macos/thumbs/00-overview.jpg" width="1200" height="675" loading="lazy" decoding="async" alt="HOW 2 DJ 2.0 Windows 与 macOS 功能总览"></a></div>
-      <div class="mac-promo-grid">
-        <figure class="reveal"><a href="promo/macos/01-cover.png"><img src="promo/macos/thumbs/01-cover.jpg" width="720" height="900" loading="lazy" decoding="async" alt="HOW 2 DJ macOS 版封面宣传图"></a><figcaption><b>全功能总览</b><span>实时识别、推荐、封面、Set、云端与双主题</span></figcaption></figure>
-        <figure class="reveal"><a href="promo/macos/02-live-mix.png"><img src="promo/macos/thumbs/02-live-mix.jpg" width="720" height="900" loading="lazy" decoding="async" alt="实时接歌、前后曲与下一首推荐"></a><figcaption><b>实时接歌上下文</b><span>上一首下一首 · BPM / Camelot · 封面与查歌</span></figcaption></figure>
-        <figure class="reveal"><a href="promo/macos/03-set-studio.png"><img src="promo/macos/thumbs/03-set-studio.jpg" width="720" height="900" loading="lazy" decoding="async" alt="Set Studio 编排与时间轴倒计时"></a><figcaption><b>Set Studio</b><span>自由编排 · 切歌秒数 · 时间轴 · 云分享</span></figcaption></figure>
-        <figure class="reveal"><a href="promo/macos/04-cloud.png"><img src="promo/macos/thumbs/04-cloud.jpg" width="720" height="900" loading="lazy" decoding="async" alt="云端配置、历史同步、跨用户推荐与公共 Set"></a><figcaption><b>云端与社区</b><span>配置 / 历史上传下载 · 推荐 · 公共 Set</span></figcaption></figure>
-        <figure class="reveal"><a href="promo/macos/05-themes-details.png"><img src="promo/macos/thumbs/05-themes-details.jpg" width="720" height="900" loading="lazy" decoding="async" alt="双主题、中英文、搜索、设置与关于页"></a><figcaption><b>外观与细节</b><span>奶油纸 / 午夜蓝 · 搜索 · 设置 · 关于</span></figcaption></figure>
-        <figure class="reveal"><a href="promo/macos/06-download.png"><img src="promo/macos/thumbs/06-download.jpg" width="720" height="900" loading="lazy" decoding="async" alt="Windows 与 macOS 同一 v2.0 功能清单"></a><figcaption><b>双平台 v2.0</b><span>Windows + macOS · 同一个账号与云端</span></figcaption></figure>
+      <div class="mac-benefit-row reveal">
+        <div><span>⌘</span><b>原生 SwiftUI</b><small>macOS 14+ · 无需额外运行时</small></div>
+        <div><span>◉</span><b>Serato 只读读取</b><small>WAL / immutable · 不改曲库</small></div>
+        <div><span>⇅</span><b>同一 v2.0 云端</b><small>配置 · 历史 · 公共 Set</small></div>
+        <div><span>◎</span><b>完整 Mac 细节</b><small>双主题 · 中英文 · 关于页</small></div>
+      </div>
+      <div class="mac-gallery reveal">
+        <div class="mac-gallery-head"><div><span class="eyebrow">MACOS PROMO SET</span><h3>Mac 版全套宣传图</h3></div><a href="promo/macos/00-overview.png" target="_blank" rel="noopener">打开总览原图 <span>↗</span></a></div>
+        <div class="mac-promo-strip">
+          <figure><a href="promo/macos/01-cover.png"><img src="promo/macos/thumbs/01-cover.jpg" width="720" height="900" loading="eager" decoding="async" alt="HOW 2 DJ macOS 版封面宣传图"></a><figcaption><b>全功能总览</b><span>实时识别、推荐、封面、Set、云端与双主题</span></figcaption></figure>
+          <figure><a href="promo/macos/02-live-mix.png"><img src="promo/macos/thumbs/02-live-mix.jpg" width="720" height="900" loading="eager" decoding="async" alt="实时接歌、前后曲与下一首推荐"></a><figcaption><b>实时接歌上下文</b><span>上一首下一首 · BPM / Camelot · 封面与查歌</span></figcaption></figure>
+          <figure><a href="promo/macos/03-set-studio.png"><img src="promo/macos/thumbs/03-set-studio.jpg" width="720" height="900" loading="lazy" decoding="async" alt="Set Studio 编排与时间轴倒计时"></a><figcaption><b>Set Studio</b><span>自由编排 · 切歌秒数 · 时间轴 · 云分享</span></figcaption></figure>
+          <figure><a href="promo/macos/04-cloud.png"><img src="promo/macos/thumbs/04-cloud.jpg" width="720" height="900" loading="lazy" decoding="async" alt="云端配置、历史同步、跨用户推荐与公共 Set"></a><figcaption><b>云端与社区</b><span>配置 / 历史上传下载 · 推荐 · 公共 Set</span></figcaption></figure>
+          <figure><a href="promo/macos/05-themes-details.png"><img src="promo/macos/thumbs/05-themes-details.jpg" width="720" height="900" loading="lazy" decoding="async" alt="双主题、中英文、搜索、设置与关于页"></a><figcaption><b>外观与细节</b><span>奶油纸 / 午夜蓝 · 搜索 · 设置 · 关于</span></figcaption></figure>
+          <figure><a href="promo/macos/06-download.png"><img src="promo/macos/thumbs/06-download.jpg" width="720" height="900" loading="lazy" decoding="async" alt="Windows 与 macOS 同一 v2.0 功能清单"></a><figcaption><b>双平台 v2.0</b><span>Windows + macOS · 同一个账号与云端</span></figcaption></figure>
+        </div>
       </div>
     </section>
 
