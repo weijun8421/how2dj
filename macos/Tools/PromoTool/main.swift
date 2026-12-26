@@ -449,12 +449,16 @@ struct DemoFrame: View {
                         .scaleEffect(0.94 + eased * 0.06).offset(y: (1 - eased) * 24)
                 }
             case 1:
-                HStack(spacing: 34) {
-                    titleBlock("实时跟随 Serato", "正在播放 / 上一次播放", "歌曲、封面、BPM、调性、曲风自动更新")
-                    ScreenshotBox(image: shots.image("main"), width: 235, height: 292, rotation: -1.4)
-                    ScreenshotBox(image: shots.image("next"), width: 235, height: 292, rotation: 1.4)
+                VStack(alignment: .leading, spacing: 8) {
+                    sceneHeading("实时跟随 Serato", "正在播放 / 上一次播放 · 歌曲、封面、BPM、调性、曲风自动更新")
+                    HStack(spacing: 26) {
+                        ScreenshotBox(image: shots.image("main"), width: 235, height: 292, rotation: -1.2)
+                        ScreenshotBox(image: shots.image("next"), width: 235, height: 292, rotation: 1.2)
+                    }
+                    .frame(width: 680, alignment: .center)
                 }
-                .offset(x: (1 - eased) * 70).opacity(0.35 + eased * 0.65)
+                .frame(width: 680, height: 385, alignment: .leading)
+                .offset(y: (1 - eased) * 22).opacity(0.35 + eased * 0.65)
             case 2:
                 HStack(spacing: 40) {
                     ScreenshotBox(image: shots.image("next"), width: 300, height: 374, rotation: -1.0)
@@ -462,17 +466,24 @@ struct DemoFrame: View {
                     titleBlock("下一首，有依据", "BPM + Camelot + 接歌习惯", "同调、相邻调、半速 / 倍速兼容都有明确提示")
                 }
             case 3:
-                VStack(spacing: 18) {
-                    HStack { titleSmall("Set Studio", "自由编排 · 切歌秒数 · 本场时间轴倒计时"); Spacer() }
-                    ScreenshotBox(image: shots.image("set"), width: 680, height: 466, radius: 20, rotation: -0.3)
+                VStack(alignment: .leading, spacing: 8) {
+                    sceneHeading("Set Studio", "自由编排 · 切歌秒数 · 本场时间轴倒计时")
+                    ScreenshotBox(image: shots.image("set"), width: 500, height: 343, radius: 18, rotation: -0.3)
+                        .frame(width: 680, alignment: .center)
                         .offset(y: (1 - eased) * 24).opacity(0.3 + eased * 0.7)
-                }.padding(.horizontal, 20)
+                }
+                .frame(width: 680, height: 385, alignment: .leading)
             case 4:
-                HStack(spacing: 24) {
-                    ScreenshotBox(image: shots.image("cloud-signedin"), width: 300, height: 330, rotation: -1.2)
-                    ScreenshotBox(image: shots.image("light"), width: 245, height: 305, rotation: 1.2)
-                    titleBlock("云端与双主题", "配置 / 历史上传下载 · 公共 Set", "奶油纸 / 午夜蓝 · 中文 / English")
-                }.offset(x: (1 - eased) * 60).opacity(0.35 + eased * 0.65)
+                VStack(alignment: .leading, spacing: 8) {
+                    sceneHeading("云端与双主题", "配置 / 历史上传下载 · 公共 Set · 奶油纸 / 午夜蓝 · 中文 / English")
+                    HStack(spacing: 24) {
+                        ScreenshotBox(image: shots.image("cloud-signedin"), width: 250, height: 276, rotation: -1.0)
+                        ScreenshotBox(image: shots.image("light"), width: 205, height: 256, rotation: 1.0)
+                    }
+                    .frame(width: 680, alignment: .center)
+                }
+                .frame(width: 680, height: 385, alignment: .leading)
+                .offset(y: (1 - eased) * 22).opacity(0.35 + eased * 0.65)
             default:
                 HStack(spacing: 38) {
                     titleBlock("Windows + macOS 2.0", "免费开源 · 登录可选", "同一个账号，同一个云端，接歌记忆随你走")
@@ -481,6 +492,8 @@ struct DemoFrame: View {
                 }
             }
         }
+        .frame(width: 720, height: 405)
+        .clipped()
     }
 
     private func titleBlock(_ title: String, _ subtitle: String, _ detail: String) -> some View {
@@ -497,6 +510,14 @@ struct DemoFrame: View {
             Text(title).font(.system(size: 40, weight: .heavy)).foregroundStyle(.white)
             Text(detail).font(.system(size: 18, weight: .semibold)).foregroundStyle(Color(hex: 0x8CC8FF))
         }
+    }
+
+    private func sceneHeading(_ title: String, _ detail: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title).font(.system(size: 32, weight: .heavy)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.8)
+            Text(detail).font(.system(size: 13.5, weight: .semibold)).foregroundStyle(LinearGradient(colors: [Color(hex: 0x8BC8FF), Color(hex: 0x70DEE3)], startPoint: .leading, endPoint: .trailing)).lineLimit(2).minimumScaleFactor(0.82)
+        }
+        .frame(width: 680, alignment: .leading)
     }
 }
 
