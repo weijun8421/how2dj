@@ -146,3 +146,42 @@
   .mac-showcase-glow,.mac-stage-orbit,.mac-stage-frame,.mac-float-note i,.mac-promo-strip img{animation:none!important}
   .mac-demo-progress span{display:none}
 }
+
+/* Hero: two macOS windows crossed and stacked */
+.hero-window-stack{position:absolute;inset:0;z-index:4}
+.hero-window{position:absolute;width:328px;margin:0;border-radius:22px;overflow:hidden;border:1px solid rgba(173,204,247,.26);background:#121e31;transition:transform .35s ease,box-shadow .35s ease;transform-origin:50% 55%}
+.hero-window img{display:block;width:100%;height:auto}
+.hero-window.window-back{left:4px;top:46px;z-index:3;transform:rotate(-5deg);opacity:.96;box-shadow:0 32px 70px rgba(0,0,0,.52),0 0 55px rgba(66,139,255,.09);animation:heroWindowBack 7.4s ease-in-out infinite;will-change:translate}
+.hero-window.window-front{right:2px;top:74px;z-index:4;transform:rotate(4deg);box-shadow:0 38px 82px rgba(0,0,0,.58),0 0 65px rgba(83,179,255,.13);animation:heroWindowFront 6.6s ease-in-out -2.1s infinite;will-change:translate}
+.hero-window-stack:hover .window-back{transform:rotate(-3deg) translate(-5px,-3px)}
+.hero-window-stack:hover .window-front{transform:rotate(2.5deg) translate(5px,-5px)}
+.float-card.fc1{right:-12px;top:-8px}
+.float-card.fc2{left:-18px;right:auto;top:432px;animation-delay:-1.9s}
+.float-card.fc3{left:auto;right:-12px;bottom:34px;animation-delay:-3.3s}
+
+@keyframes heroWindowBack{0%,100%{translate:0 0}50%{translate:0 -5px}}
+@keyframes heroWindowFront{0%,100%{translate:0 0}50%{translate:0 -7px}}
+
+@media(max-width:1050px){
+  .hero-window{width:286px}
+  .hero-window.window-back{left:-12px;top:52px}
+  .hero-window.window-front{right:-12px;top:82px}
+  .float-card.fc2{left:-24px;top:405px}
+  .float-card.fc3{right:-20px;bottom:26px}
+}
+@media(max-width:780px){
+  .hero-window{width:278px}
+  .hero-window.window-back{left:2%;top:46px}
+  .hero-window.window-front{right:2%;top:78px}
+}
+@media(max-width:420px){
+  .hero-window{width:238px}
+  .hero-window.window-back{left:-2%;top:48px}
+  .hero-window.window-front{right:-2%;top:78px}
+  .float-card.fc1{right:-4px}
+  .float-card.fc2{left:-10px;top:360px}
+  .float-card.fc3{right:-8px;bottom:18px}
+}
+@media(prefers-reduced-motion:reduce){
+  .hero-window.window-back,.hero-window.window-front{animation:none!important}
+}
