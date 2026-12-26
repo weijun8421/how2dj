@@ -11,6 +11,7 @@ Next track? Take a quick look.
 [Homepage](https://weijun8421.github.io/how2dj/) | [中文](README.md) | [English](README_EN.md)
 
 ![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-0078D4)
+![macOS](https://img.shields.io/badge/macOS%2014%2B-native-000000)
 ![.NET](https://img.shields.io/badge/.NET-Framework%204.8-512BD4)
 ![Serato](https://img.shields.io/badge/Serato%20DJ-Lite%20%2F%20Pro-FF7644)
 ![Rekordbox](https://img.shields.io/badge/Rekordbox-6%20%2F%207-0066CC)
@@ -126,32 +127,33 @@ The app has no network features and uploads nothing. Both Serato and Rekordbox d
 Requirements: Windows 10/11 x64 and .NET Framework 4.8 (`csc.exe` is included with Windows).
 
 ```powershell
+cd windows
 powershell -ExecutionPolicy Bypass -File .\build.ps1
 powershell -ExecutionPolicy Bypass -File .\make-icon.ps1   # optional: regenerate app.ico from penguin.jpg
 ```
 
-The build produces `HOW2DJ.exe`.
+The build produces `windows\HOW2DJ.exe`.
 
 ## Repository layout
 
 ```text
 HOW2DJ/
-├─ BuddyCore.cs       data layer: Serato DB/history, recommendations, cover art, search, state
-├─ BuddyApp.cs        UI layer: floating window, previous/next, search, penguin mode, themes
-├─ BuddyRekordbox.cs  Rekordbox integration: SQLCipher reader and live deck detection
-├─ penguin.jpg        penguin image (embedded into the exe at build time)
-├─ app.ico            application icon
-├─ build.ps1          build script
-├─ make-icon.ps1      icon generator
-├─ release/
-│  └─ HOW2DJ.exe      prebuilt executable
+├─ windows/           Windows source (Serato + Rekordbox)
+├─ macos/             native macOS SwiftUI adaptation (Serato only)
+│  ├─ Package.swift   Swift Package / Xcode entry point
+│  ├─ Sources/        app and core data layer
+│  ├─ Tests/          core tests
+│  ├─ scripts/        app / DMG packaging scripts
+│  └─ README_MACOS.md macOS build and usage guide
+├─ release/           unified release files (Windows exe and macOS dmg)
+├─ supabase/          cloud schema, RLS and RPC functions
 ├─ docs/
 │  ├─ images/         app screenshots (Chinese); images/en/ for English
 │  ├─ promo/          promo cards (1080×1350, Chinese); promo/en/ for English
 │  └─ PROMO_COPY.md   bilingual promo copy
+├─ LICENSE
 ├─ README.md
-├─ README_EN.md
-└─ LICENSE
+└─ README_EN.md
 ```
 
 ## Notes & limitations

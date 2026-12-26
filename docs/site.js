@@ -14,4 +14,14 @@
       document.querySelectorAll('.faq details').forEach(function (other) { if (other !== d) other.open = false; });
     });
   });
+  var downloadMenus = document.querySelectorAll('.nav-download');
+  downloadMenus.forEach(function (menu) {
+    menu.querySelectorAll('a').forEach(function (link) { link.addEventListener('click', function () { menu.open = false; }); });
+  });
+  document.addEventListener('click', function (event) {
+    downloadMenus.forEach(function (menu) { if (!menu.contains(event.target)) menu.open = false; });
+  });
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape') downloadMenus.forEach(function (menu) { menu.open = false; });
+  });
 })();

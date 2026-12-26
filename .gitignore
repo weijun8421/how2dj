@@ -8,3 +8,9 @@ obj/
 
 # local app fallback data
 SeratoBuddyData/
+
+# macOS / Swift Package Manager
+macos/.build/
+macos/.swiftpm/
+macos/dist/
+*.xcuserstate

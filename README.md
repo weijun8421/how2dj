@@ -11,12 +11,15 @@
 [项目主页](https://weijun8421.github.io/how2dj/) | [中文](README.md) | [English](README_EN.md)
 
 ![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-0078D4)
+![macOS](https://img.shields.io/badge/macOS%2014%2B-native-000000)
 ![.NET](https://img.shields.io/badge/.NET-Framework%204.8-512BD4)
 ![Serato](https://img.shields.io/badge/Serato%20DJ-Lite%20%2F%20Pro-FF7644)
 ![Rekordbox](https://img.shields.io/badge/Rekordbox-6%20%2F%207-0066CC)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
 </div>
+
+> **macOS 原生版**：仓库现已包含 `macos/` SwiftUI 适配，只读读取 Serato `master.sqlite`，并支持接歌推荐、Set Studio、公共 Set 与云同步。详见 [`macos/README_MACOS.md`](macos/README_MACOS.md)。macOS 版目前仅支持 Serato。
 
 ![HOW 2 DJ 宣传总览](docs/promo/00-overview.png)
 
@@ -126,32 +129,40 @@ Rekordbox 的播放历史规则和 Serato 不同：曲目加载后约 60 秒才�
 需要 Windows 10/11 x64 和 .NET Framework 4.8（`csc.exe` 系统自带）。
 
 ```powershell
+cd windows
 powershell -ExecutionPolicy Bypass -File .\build.ps1
 powershell -ExecutionPolicy Bypass -File .\make-icon.ps1   # 可选：从 penguin.jpg 重新生成 app.ico
 ```
 
-也可以在资源管理器里直接运行 `build.ps1`。编译产物是 `HOW2DJ.exe`。
+也可以在资源管理器里直接运行 `windows\build.ps1`。编译产物是 `windows\HOW2DJ.exe`。
 
 ## 目录结构
 
 ```text
 HOW2DJ/
-├─ BuddyCore.cs       数据层：读 Serato / Rekordbox 曲库/历史、推荐算法、封面、搜索、状态
-├─ BuddyRekordbox.cs  Rekordbox 适配：SQLCipher 读取、实时 Deck 识别
-├─ BuddyApp.cs        界面层：悬浮窗、前后曲、查歌、企鹅模式、主题等
-├─ penguin.jpg        企鹅图（编译时嵌入 exe）
-├─ app.ico            程序图标
-├─ build.ps1          编译脚本
-├─ make-icon.ps1      图标生成脚本
-├─ release/
-│  └─ HOW2DJ.exe      编译好的程序（可直接下载运行）
+├─ windows/           Windows 源码（Serato + Rekordbox）
+│  ├─ BuddyCore.cs    数据层：曲库、历史、推荐、封面、状态
+│  ├─ BuddyRekordbox.cs Rekordbox：SQLCipher 与实时 Deck
+│  ├─ BuddyApp.cs     主界面与设置
+│  ├─ BuddyAudio.cs   Windows 音频会话播放检测
+│  ├─ BuddyCloud*.cs  云端账号、配置、历史与 Set
+│  ├─ build.ps1       Windows 编译脚本
+│  └─ penguin.jpg / app.ico
+├─ macos/             原生 macOS SwiftUI 适配（仅 Serato）
+│  ├─ Package.swift   Swift Package / Xcode 入口
+│  ├─ Sources/        应用与核心数据层
+│  ├─ Tests/          核心逻辑测试
+│  ├─ scripts/        App / DMG 打包脚本
+│  └─ README_MACOS.md macOS 构建与使用说明
+├─ release/           统一发布文件（Windows exe 与 macOS dmg）
+├─ supabase/          云端表结构与 RLS / RPC
 ├─ docs/
 │  ├─ images/         界面截图（中文）；images/en/ 为英文截图
 │  ├─ promo/          宣传图（1080×1350，中文）；promo/en/ 为英文版
 │  └─ PROMO_COPY.md   中英双语宣传文案
+├─ LICENSE
 ├─ README.md
-├─ README_EN.md
-└─ LICENSE
+└─ README_EN.md
 ```
 
 ## 说明与限制
@@ -162,7 +173,7 @@ HOW2DJ/
 - “前后曲”的顺序根据历史记录里的 `end_time` 近似推导；实时观察到的接歌点更准确。
 - Rekordbox 的“前后曲 / 常接歌曲”来自 HISTORY 顺序，没有精确接歌点时间；实时播放歌曲由界面读取，如果 Rekordbox 窗口被某些方式隐藏，可能无法解析。
 - 曲风是本地规则判断：手动修改 > 文件 `genre` 标签 > 内置艺人对照表 > 默认 Hip-Hop/Rap；不是音频识别，也没有接入 AI。
-- 仅支持 Windows；程序每 1 秒读取一次数据库，列表只在歌曲或数据变化时刷新。
+- Windows 版支持 Serato / Rekordbox；macOS 原生版目前仅支持 Serato。程序每 1 秒读取一次数据库，列表只在歌曲或数据变化时刷新。
 - 音频文件路径由数据库里的驱动器记录解析；如果移动了歌曲文件或盘符变了，封面可能显示占位音符，但不影响推荐。
 - 曲库文件路径、历史数据位置、主题等都可以在“设置”里调整。
 

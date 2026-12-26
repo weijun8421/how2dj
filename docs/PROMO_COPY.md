@@ -19,6 +19,29 @@ Chinese images are in [`promo/`](promo/); English images are in [`promo/en/`](pr
 应用内可在 **设置 → 语言 / Settings → Language** 切换中英文；中英两套界面、截图和宣传图均已提供。
 The app language is switchable in **Settings → Language / 设置 → 语言**; both Chinese and English UI, screenshots and promo cards are included.
 
+## macOS 版全套宣传图 / macOS promo set
+
+macOS 版使用单独一套 1080×1350 宣传图与 1600×900 总览图，内容覆盖完整功能，而不是只介绍单次更新。文件在 [`promo/macos/`](promo/macos/)，演示动画在 [`media/how2dj-macos-demo.gif`](media/how2dj-macos-demo.gif)。
+
+| # | 主题 | 文件 | 展示功能 |
+|---|---|---|---|
+| 00 | 双平台总览 | [`00-overview.png`](promo/macos/00-overview.png) | Windows + macOS、实时推荐、Set、云端 |
+| 01 | 封面总览 | [`01-cover.png`](promo/macos/01-cover.png) | 实时跟随、封面、前后曲、推荐、Set、云同步 |
+| 02 | 实时接歌 | [`02-live-mix.png`](promo/macos/02-live-mix.png) | 当前播放、上一首下一首、下一首推荐、搜索与发现 |
+| 03 | Set Studio | [`03-set-studio.png`](promo/macos/03-set-studio.png) | 曲目编排、切歌秒数、时间轴倒计时、公共 Set |
+| 04 | 云端与社区 | [`04-cloud.png`](promo/macos/04-cloud.png) | 配置同步、历史上传下载、跨用户推荐、公开 Set、隐私边界 |
+| 05 | 外观与细节 | [`05-themes-details.png`](promo/macos/05-themes-details.png) | 双主题、中英文、查歌、设置、关于页、只读曲库 |
+| 06 | 双平台下载 | [`06-download.png`](promo/macos/06-download.png) | Windows + macOS 同一 v2.0 与完整功能清单 |
+
+**macOS 发布文案**
+
+HOW 2 DJ 现在有原生 macOS 版了。
+SwiftUI 原生应用，直接只读读取 Serato 曲库：实时识别当前歌曲、上一首 / 下一首、常接歌曲与下一首推荐；封面、BPM、Camelot、搜索和双主题全部适配。
+Set Studio 可以编排曲序、设置每首切歌秒数并跑时间轴倒计时；登录可选，支持配置和接歌历史上传 / 下载、跨用户推荐、公开 Set 分享与导入。
+同一个 v2.0：Windows 与 macOS 一起更新。
+
+#Serato #macOS #DJ #接歌 #Set #HOW2DJ
+
 ## 中文
 
 **标题**

@@ -4,10 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#0b1424">
-  <meta name="description" content="HOW 2 DJ 2.0 — 面向 Serato 与 Rekordbox 的免费开源接歌助手。接歌推荐、Set 编排与倒计时、云端接歌趋势和 Set 分享。">
-  <title>HOW 2 DJ 2.0 · 接歌有提示，整场有安排</title>
-  <link rel="icon" href="https://raw.githubusercontent.com/weijun8421/how2dj/main/app.ico">
+  <meta name="description" content="HOW 2 DJ 2.0 — 面向 Serato 与 Rekordbox 的免费开源接歌助手，原生支持 Windows 与 macOS。接歌推荐、Set 编排与倒计时、云端接歌趋势、历史同步和 Set 分享。">
+  <title>HOW 2 DJ 2.0 · Windows + macOS 原生接歌助手</title>
+  <link rel="icon" href="site-assets/app.ico">
   <link rel="stylesheet" href="site.css">
+  <link rel="stylesheet" href="macos.css">
 </head>
 <body>
   <div class="ambient a1"></div><div class="ambient a2"></div>
@@ -15,38 +16,67 @@
     <nav class="nav">
       <a class="brand" href="#top" aria-label="HOW 2 DJ 首页"><img class="brand-mark" src="site-assets/penguin.jpg" alt="HOW 2 DJ 小企鹅" width="38" height="38"><span>HOW 2 DJ</span><b>2.0</b></a>
       <div class="nav-links">
-        <a href="#mix">接歌</a><a href="#sets">Set</a><a href="#cloud">云端</a><a href="#themes">外观</a><a href="#download">下载</a>
+        <a href="#macos">macOS</a><a href="#mix">接歌</a><a href="#sets">Set</a><a href="#cloud">云端</a><a href="#themes">外观</a><a href="#download">下载</a>
       </div>
-      <a class="nav-cta" href="https://github.com/weijun8421/how2dj/releases/latest/download/HOW2DJ-v2.0.exe">免费下载 <span>↘</span></a>
+      <details class="nav-download">
+        <summary class="nav-cta">免费下载 <span>▾</span></summary>
+        <div class="nav-download-menu">
+          <a href="https://github.com/weijun8421/how2dj/releases/latest/download/HOW2DJ-v2.0.exe"><b>Windows 版</b><small>Windows 10 / 11 · Serato + Rekordbox</small></a>
+          <a href="https://github.com/weijun8421/how2dj/releases/latest/download/HOW2DJ-v2.0-macOS-arm64.dmg"><b>macOS 版</b><small>macOS 14+ · Apple Silicon · Serato</small></a>
+        </div>
+      </details>
     </nav>
   </header>
 
   <main id="top">
     <section class="hero wrap">
       <div class="hero-copy reveal">
-        <div class="status-line"><i></i>WINDOWS 10 / 11 · SERATO DJ · REKORDBOX</div>
+        <div class="status-line"><i></i>WINDOWS + MACOS · SERATO DJ · REKORDBOX</div>
         <h1>下一首接什么？<br><span class="grad">先看一眼。</span></h1>
-        <p class="lead">HOW 2 DJ 是挂在桌面上的接歌搭档。它跟着正在播放的歌，告诉你前后接过谁、下一首可以放什么；还能把今晚想放的歌排成一场 Set，到点提醒你切歌。</p>
+        <p class="lead">HOW 2 DJ 是挂在桌面上的接歌搭档。Windows 与 macOS 原生版本同步更新：它跟着正在播放的歌，告诉你前后接过谁、下一首可以放什么；还能把今晚想放的歌排成一场 Set，到点提醒你切歌。</p>
         <div class="actions">
           <a class="btn primary" href="https://github.com/weijun8421/how2dj/releases/latest/download/HOW2DJ-v2.0.exe"><span class="win">⊞</span><span><small>下载 Windows 版</small>HOW 2 DJ 2.0 · 约 0.4 MB</span></a>
+          <a class="btn mac" href="https://github.com/weijun8421/how2dj/releases/latest/download/HOW2DJ-v2.0-macOS-arm64.dmg"><span class="mac-icon">⌘</span><span><small>下载 macOS 版</small>HOW 2 DJ 2.0 · 约 1.2 MB</span></a>
           <a class="btn ghost" href="https://github.com/weijun8421/how2dj/releases/latest">查看 Release <span>↗</span></a>
         </div>
-        <div class="micro"><span>免费开源</span><span>无需安装</span><span>不用 Python</span><span>登录可选</span></div>
+        <div class="micro"><span>Windows + macOS</span><span>原生应用</span><span>免费开源</span><span>登录可选</span></div>
       </div>
       <div class="hero-visual reveal">
         <div class="orbit o1"></div><div class="orbit o2"></div><div class="pulse p1"></div>
-        <figure class="app-frame tilt"><img src="site-assets/app-live.png" width="420" height="636" alt="HOW 2 DJ 正在跟随 Serato 播放 Good Guy"></figure>
-        <div class="float-card fc1"><i></i><div><small>正在播放</small><strong>Good Guy</strong></div><em>37.5 BPM</em></div>
-        <div class="float-card fc2"><small>接歌记忆</small><strong>在 0:24 处接入 Seigfried</strong></div>
-        <div class="float-card fc3"><small>刚完成的接歌</small><strong>Solo <span>→</span> Good Guy <span>→</span> Seigfried</strong></div>
+        <figure class="app-frame tilt"><img src="site-assets/macos-main.png" width="610" height="760" alt="HOW 2 DJ macOS 版正在跟随 Serato 播放 Midnight Drive"></figure>
+        <div class="float-card fc1"><i></i><div><small>正在播放 · macOS 原生版</small><strong>Midnight Drive</strong></div><em>128 BPM</em></div>
+        <div class="float-card fc2"><small>上一首 / 下一首</small><strong>City Lights <span>→</span> Midnight Drive <span>→</span> Slow Motion</strong></div>
+        <div class="float-card fc3"><small>接歌记忆</small><strong>状态变化自动更新 · 接点也会记住</strong></div>
       </div>
     </section>
 
     <section class="strip wrap reveal" aria-label="产品概览">
-      <div><span class="s-icon">⇄</span><span><strong>Serato / Rekordbox</strong><small>双数据源 · 自动检测正在使用的软件</small></span></div>
+      <div><span class="s-icon">⌘</span><span><strong>Windows + macOS</strong><small>Win：Serato / Rekordbox · Mac：原生 Serato</small></span></div>
       <div><span class="s-icon">▦</span><span><strong>6 个曲库视角</strong><small>前后曲 · 常接 · 新歌<br>下一首 · 久未播放 · 云端</small></span></div>
       <div><span class="s-icon">◷</span><span><strong>Set 时间轴与倒计时</strong><small>排好歌曲顺序，到点提醒你切歌</small></span></div>
       <div><span class="s-icon">♡</span><span><strong>免费开源</strong><small>零强制付费门槛 · 登录完全可选</small></span></div>
+    </section>
+
+    <section id="macos" class="section mac-section wrap">
+      <div class="section-head reveal"><div><span class="eyebrow">MACOS NATIVE · PART 00</span><h2>原生 macOS 版，<br><em>把接歌上下文带到你的 Mac。</em></h2></div><p>SwiftUI 原生应用，直接只读 Serato master.sqlite。实时识别、前后曲、智能推荐、封面与搜索、Set Studio、双主题和可选云同步，全部为 Mac 重新适配。</p></div>
+      <div class="mac-intro-grid">
+        <article class="mac-feature-card reveal"><span class="cloud-icon">⌘</span><h3>原生 SwiftUI</h3><p>不是网页套壳，不需要 .NET 或第三方运行时。支持 macOS 14+，采用标准标题栏、双主题、中英文与钥匙串保存云端令牌。</p></article>
+        <article class="mac-feature-card reveal"><span class="cloud-icon">◉</span><h3>Serato 只读实时读取</h3><p>有 WAL 时读取最新状态，没有日志时使用 immutable 只读模式。真实曲库、内嵌封面、上一首下一首与常接记录都能直接显示。</p></article>
+        <article class="mac-feature-card reveal"><span class="cloud-icon">⇅</span><h3>同一个 v2.0 云端</h3><p>Windows 与 macOS 共用版本号与云端账号：配置、接歌历史上传下载、跨用户推荐和公共 Set 都放在一起。</p></article>
+      </div>
+      <div class="mac-demo-wrap reveal">
+        <div class="mac-demo-copy"><span class="pill accent">小动画 · 功能速览</span><h3>6 个场景，快速看完 Mac 版能做什么。</h3><p>实时跟随 → 前后曲与下一首 → Set 时间轴 → 云端与双主题 → Windows / macOS 同一版本。</p><div class="actions"><a class="btn primary" href="https://github.com/weijun8421/how2dj/releases/latest/download/HOW2DJ-v2.0-macOS-arm64.dmg"><span class="mac-icon">⌘</span><span><small>下载 macOS 版</small>HOW2DJ-v2.0-macOS-arm64.dmg</span></a><a class="btn ghost" href="promo/macos/00-overview.png">查看总览图 <span>↗</span></a></div></div>
+        <figure class="mac-demo"><img src="media/how2dj-macos-demo.gif" width="720" height="405" loading="lazy" alt="HOW 2 DJ macOS 版功能演示动画"><figcaption>GIF 循环演示 · 由 Mac 版真实界面渲染</figcaption></figure>
+      </div>
+      <div class="mac-promo-overview reveal"><img src="promo/macos/00-overview.png" width="1600" height="900" loading="lazy" alt="HOW 2 DJ 2.0 Windows 与 macOS 功能总览"></div>
+      <div class="mac-promo-grid">
+        <figure class="reveal"><a href="promo/macos/01-cover.png"><img src="promo/macos/01-cover.png" width="1080" height="1350" loading="lazy" alt="HOW 2 DJ macOS 版封面宣传图"></a><figcaption><b>全功能总览</b><span>实时识别、推荐、封面、Set、云端与双主题</span></figcaption></figure>
+        <figure class="reveal"><a href="promo/macos/02-live-mix.png"><img src="promo/macos/02-live-mix.png" width="1080" height="1350" loading="lazy" alt="实时接歌、前后曲与下一首推荐"></a><figcaption><b>实时接歌上下文</b><span>上一首下一首 · BPM / Camelot · 封面与查歌</span></figcaption></figure>
+        <figure class="reveal"><a href="promo/macos/03-set-studio.png"><img src="promo/macos/03-set-studio.png" width="1080" height="1350" loading="lazy" alt="Set Studio 编排与时间轴倒计时"></a><figcaption><b>Set Studio</b><span>自由编排 · 切歌秒数 · 时间轴 · 云分享</span></figcaption></figure>
+        <figure class="reveal"><a href="promo/macos/04-cloud.png"><img src="promo/macos/04-cloud.png" width="1080" height="1350" loading="lazy" alt="云端配置、历史同步、跨用户推荐与公共 Set"></a><figcaption><b>云端与社区</b><span>配置 / 历史上传下载 · 推荐 · 公共 Set</span></figcaption></figure>
+        <figure class="reveal"><a href="promo/macos/05-themes-details.png"><img src="promo/macos/05-themes-details.png" width="1080" height="1350" loading="lazy" alt="双主题、中英文、搜索、设置与关于页"></a><figcaption><b>外观与细节</b><span>奶油纸 / 午夜蓝 · 搜索 · 设置 · 关于</span></figcaption></figure>
+        <figure class="reveal"><a href="promo/macos/06-download.png"><img src="promo/macos/06-download.png" width="1080" height="1350" loading="lazy" alt="Windows 与 macOS 同一 v2.0 功能清单"></a><figcaption><b>双平台 v2.0</b><span>Windows + macOS · 同一个账号与云端</span></figcaption></figure>
+      </div>
     </section>
 
     <section id="mix" class="section wrap">
@@ -81,7 +111,7 @@
       <div class="cloud-grid">
         <article class="cloud-card wide reveal"><div class="cloud-copy"><span class="pill accent">跨用户聚合推荐</span><h3>这首歌之后，<br>大家下一首常接什么？</h3><p>推荐来自登录用户主动上传的实际切歌记录。服务端只返回聚合结果，例如常接曲目、多少位 DJ 这样接过、平均在几分几秒接入；不会展示别人的原始接歌明细。</p><div class="stats"><div><b>9</b><small>位 DJ 的共同选择</small></div><div><b>98.5s</b><small>平均接入位置示例</small></div><div><b>本地有歌</b><small>直接关联曲库与封面</small></div></div></div><figure class="cloud-preview"><img src="site-assets/public-sets.png" width="1000" height="740" alt="公共 Set 预览与统计"></figure></article>
         <article class="cloud-card reveal"><div class="cloud-icon">⇄</div><h3>配置同步</h3><p>主题、语言、数据源、曲风修改、置顶和窗口大小，可以上传到自己的云端账号，换一台机器再下载回来。</p></article>
-        <article class="cloud-card reveal"><div class="cloud-icon">↑</div><h3>历史备份</h3><p>登录后可以把手头的接歌记录上传。每次事件带唯一 ID，服务端去重，重复上传不会重复计数。</p></article>
+        <article class="cloud-card reveal"><div class="cloud-icon">⇅</div><h3>历史备份与恢复</h3><p>把自己的接歌记录上传到云端，也可以下载自己的全部记录并匹配本地曲库，合并到下一首、常接歌曲和前后曲记忆。重复事件不会重复计数。</p></article>
         <article class="cloud-card reveal"><div class="cloud-icon">◎</div><h3>公开你的 Set</h3><p>选择公开后，别的 DJ 可以浏览你的曲序、风格与计划切歌时间；不想公开时，重新发布为私有即可从公共列表移除。</p></article>
       </div>
     </section>
@@ -93,20 +123,20 @@
 
     <section id="download" class="download-section wrap">
       <div class="download-card reveal">
-        <div class="download-main"><span class="eyebrow">READY FOR YOUR NEXT SET?</span><h2>下一场 Set，<br>从 HOW 2 DJ 2.0 开始。</h2><p>一个约 0.4 MB 的原生 Windows 小程序。开源、免费，不用安装运行环境，也不用导入额外曲库。</p><div class="actions"><a class="btn primary light" href="https://github.com/weijun8421/how2dj/releases/latest/download/HOW2DJ-v2.0.exe"><span class="win">⊞</span><span><small>立即下载</small>HOW2DJ-v2.0.exe</span></a><a class="btn ghost light" href="https://github.com/weijun8421/how2dj/releases/latest/download/HOW2DJ-v2.0-portable.zip">便携压缩包 <span>↗</span></a></div></div>
-        <div class="download-info"><div><span>系统</span><b>Windows 10 / 11 x64</b></div><div><span>运行环境</span><b>.NET Framework 4.8（系统自带）</b></div><div><span>支持软件</span><b>Serato DJ Lite / Pro · Rekordbox 6 / 7</b></div><div><span>版本</span><b>v2.0 · 2026-12-26</b></div></div>
+        <div class="download-main"><span class="eyebrow">READY FOR YOUR NEXT SET?</span><h2>下一场 Set，<br>从 HOW 2 DJ 2.0 开始。</h2><p>同一个 v2.0：Windows 原生 WinForms，macOS 原生 SwiftUI。免费开源，登录完全可选；Windows 可搭配 Serato / Rekordbox，macOS 原生读取 Serato。</p><div class="actions"><a class="btn primary light" href="https://github.com/weijun8421/how2dj/releases/latest/download/HOW2DJ-v2.0.exe"><span class="win">⊞</span><span><small>下载 Windows 版</small>HOW2DJ-v2.0.exe</span></a><a class="btn mac light" href="https://github.com/weijun8421/how2dj/releases/latest/download/HOW2DJ-v2.0-macOS-arm64.dmg"><span class="mac-icon">⌘</span><span><small>下载 macOS 版</small>HOW2DJ-v2.0-macOS-arm64.dmg</span></a><a class="btn ghost light" href="https://github.com/weijun8421/how2dj/releases/latest">全部文件 <span>↗</span></a></div></div>
+        <div class="download-info"><div><span>Windows</span><b>Windows 10 / 11 x64 · .NET 4.8</b></div><div><span>macOS</span><b>macOS 14+ · Apple Silicon（arm64）</b></div><div><span>支持软件</span><b>Win：Serato + Rekordbox · Mac：Serato</b></div><div><span>云端账号</span><b>Windows / macOS 共用 · 登录可选</b></div><div><span>版本</span><b>v2.0 · 2026-12-26</b></div></div>
       </div>
     </section>
 
     <section class="faq wrap">
       <span class="eyebrow reveal">BEFORE YOU MIX</span><h2 class="reveal">开始之前，可能想知道</h2>
       <div class="faq-grid">
-        <details class="reveal"><summary>需要安装 Python、插件或运行库吗？</summary><p>不需要。程序是原生 .NET Framework WinForms 应用，Win10 / 11 自带所需运行环境，也不需要安装 Serato 或 Rekordbox 插件。</p></details>
+        <details class="reveal"><summary>需要安装 Python、插件或运行库吗？</summary><p>不需要。Windows 版是原生 .NET Framework WinForms 应用，Win10 / 11 自带运行环境；macOS 版是原生 SwiftUI 应用，不需要 .NET、Mono 或第三方运行时。两者都不需要安装 DJ 软件插件。</p></details>
         <details class="reveal"><summary>不登录账号能用吗？</summary><p>可以。实时跟随、前后曲、常接歌曲、下一首推荐、搜索和本地 Set 全部可用。账号只用于可选的配置同步、历史上传、跨用户推荐和 Set 分享。</p></details>
-        <details class="reveal"><summary>HOW 2 DJ 会修改我的曲库吗？</summary><p>不会。Serato 曲库以只读方式打开；没有 WAL 日志时使用只读 immutable 模式。Rekordbox 曲库同样只读。播放状态另外通过 Windows 音频会话做暂停 / 恢复判断。</p></details>
+        <details class="reveal"><summary>HOW 2 DJ 会修改我的曲库吗？</summary><p>不会。Serato 曲库以只读方式打开；没有 WAL / SHM 日志时使用只读 immutable 模式。Rekordbox 曲库同样只读。Windows 播放状态另外通过音频会话做暂停 / 恢复判断，macOS 使用 Serato 历史表中的活动行。</p></details>
         <details class="reveal"><summary>推荐会暴露我的私人接歌记录吗？</summary><p>不会。原始接歌事件受数据库行级权限保护，只允许本人读取。其他用户看到的是服务端生成的匿名聚合结果：下一首是谁、多少位 DJ、占比和平均接入时间。</p></details>
         <details class="reveal"><summary>为什么 Rekordbox 的历史有时会晚一点？</summary><p>Rekordbox 官方 HISTORY 通常要播放一段时间才会写入，EXPORT 模式下甚至不写。实时当前曲目来自界面状态，本地的接歌补充记录会在程序运行时先行更新，官方历史到达后再去重。</p></details>
-        <details class="reveal"><summary>Mac 版什么时候有？</summary><p>目前发布的是 Windows 版。现有核心逻辑可以复用，但界面、媒体库与签名分发都需要单独适配，完成后再正式公布。</p></details>
+        <details class="reveal"><summary>macOS 版支持哪些功能？</summary><p>macOS 14+ Apple Silicon 原生版支持 Serato 曲库只读读取、实时歌曲与封面、上一首下一首、常接 / 新歌 / 下一首 / 久未播放、搜索、Set Studio、时间轴、双主题、中英文以及完整的云端配置、历史与公共 Set 功能。当前仅适配 Serato，不包含 Rekordbox。</p></details>
       </div>
     </section>
   </main>
