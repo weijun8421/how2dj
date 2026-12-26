@@ -187,6 +187,7 @@
 }
 
 /* macOS first-launch help anchored under the macOS download button */
+.hero.wrap{z-index:30}
 .hero .actions{align-items:flex-start}
 .mac-cta-stack{position:relative;display:inline-grid;justify-items:stretch;z-index:18}
 .mac-cta-stack .btn{width:100%}
