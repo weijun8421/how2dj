@@ -24,8 +24,14 @@
 .mac-demo-copy h3{font-size:30px;line-height:1.35;margin:15px 0 12px;letter-spacing:-.5px}
 .mac-demo-copy p{font-size:14.5px;color:#a8bcd5;line-height:1.82;margin:0 0 23px}
 .mac-demo{margin:0;border-radius:20px;overflow:hidden;border:1px solid rgba(139,183,241,.25);background:#081426;box-shadow:0 24px 56px rgba(0,0,0,.43)}
-.mac-demo img{display:block;width:100%;height:auto}
-.mac-demo figcaption{padding:10px 15px;background:rgba(7,18,34,.92);color:#8198b5;font-size:11px;text-align:center;border-top:1px solid rgba(134,177,236,.12)}
+.mac-demo-slides{position:relative;aspect-ratio:16/9;overflow:hidden;background:#081426}
+.mac-demo-slides img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;opacity:0;transform:scale(1.018);transition:opacity .42s ease,transform .62s ease;will-change:opacity,transform}
+.mac-demo-slides img.active{opacity:1;transform:scale(1)}
+.mac-demo-dots{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);display:flex;gap:7px;padding:6px 9px;border-radius:99px;background:rgba(5,14,28,.7);backdrop-filter:blur(8px);z-index:3}
+.mac-demo-dots button{width:7px;height:7px;padding:0;border:0;border-radius:50%;background:rgba(189,215,247,.42);cursor:pointer;transition:.2s}
+.mac-demo-dots button.active{width:20px;border-radius:99px;background:#7fc1ff}
+.mac-demo figcaption{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:10px 14px;background:rgba(7,18,34,.92);color:#8ea6c4;font-size:11px;text-align:left;border-top:1px solid rgba(134,177,236,.12)}
+.mac-demo figcaption a{flex:0 0 auto;color:#7fc1ff;font-weight:700}
 .mac-promo-overview{margin-top:28px;border-radius:24px;overflow:hidden;border:1px solid rgba(139,180,241,.22);box-shadow:0 28px 66px rgba(0,0,0,.32)}
 .mac-promo-overview img{display:block;width:100%;height:auto}
 .mac-promo-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:18px}

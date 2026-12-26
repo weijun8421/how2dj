@@ -21,7 +21,7 @@ The app language is switchable in **Settings → Language / 设置 → 语言**;
 
 ## macOS 版全套宣传图 / macOS promo set
 
-macOS 版使用单独一套 1080×1350 宣传图与 1600×900 总览图，内容覆盖完整功能，而不是只介绍单次更新。文件在 [`promo/macos/`](promo/macos/)，演示动画在 [`media/how2dj-macos-demo.gif`](media/how2dj-macos-demo.gif)。
+macOS 版使用单独一套 1080×1350 宣传图与 1600×900 总览图，内容覆盖完整功能，而不是只介绍单次更新。文件在 [`promo/macos/`](promo/macos/)。网页演示使用 [`media/macos-demo/`](media/macos-demo/) 的 6 张轻量场景图淡入轮播，同时保留优化后的 [`media/how2dj-macos-demo.gif`](media/how2dj-macos-demo.gif) 供下载。
 
 | # | 主题 | 文件 | 展示功能 |
 |---|---|---|---|

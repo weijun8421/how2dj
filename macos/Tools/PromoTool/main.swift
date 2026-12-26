@@ -533,6 +533,15 @@ func writeGIF(_ images: [CGImage], to url: URL, delay: Double) throws {
     guard CGImageDestinationFinalize(destination) else { throw NSError(domain: "PromoTool", code: 4) }
 }
 
+func writeJPEG(_ image: CGImage, to url: URL, quality: Double = 0.82) throws {
+    guard let destination = CGImageDestinationCreateWithURL(url as CFURL, UTType.jpeg.identifier as CFString, 1, nil) else {
+        throw NSError(domain: "PromoTool", code: 5)
+    }
+    let properties: CFDictionary = [kCGImageDestinationLossyCompressionQuality: quality] as CFDictionary
+    CGImageDestinationAddImage(destination, image, properties)
+    guard CGImageDestinationFinalize(destination) else { throw NSError(domain: "PromoTool", code: 6) }
+}
+
 @main
 struct PromoTool {
     @MainActor static func main() throws {
@@ -543,6 +552,7 @@ struct PromoTool {
         }
         let shots = ShotStore(directory: URL(fileURLWithPath: args[1], isDirectory: true))
         let output = URL(fileURLWithPath: args[2], isDirectory: true)
+        let mode = args.count > 4 ? args[4] : "all"
         try FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
 
         let pages: [(String, AnyView, Int, Int)] = [
@@ -554,22 +564,33 @@ struct PromoTool {
             ("06-download.png", AnyView(DownloadPromo(shots: shots)), 1080, 1350),
             ("00-overview.png", AnyView(OverviewPromo(shots: shots)), 1600, 900)
         ]
-        for page in pages {
-            let image = snapshot(page.1, width: page.2, height: page.3)
-            try writePNG(image, to: output.appendingPathComponent(page.0))
-            print("promo \(page.0)")
+        if mode == "scenes-only" {
+            for scene in 0..<6 {
+                let image = snapshot(DemoFrame(shots: shots, scene: scene, progress: 1), width: 720, height: 405)
+                try writeJPEG(image, to: output.appendingPathComponent(String(format: "%02d.jpg", scene + 1)), quality: 0.8)
+                print("scene \(scene + 1)")
+            }
+            return
         }
 
-        var frames: [CGImage] = []
-        for scene in 0..<6 {
-            for step in 0..<7 {
-                let progress = Double(step) / 6.0
-                frames.append(snapshot(DemoFrame(shots: shots, scene: scene, progress: progress), width: 720, height: 405))
+        if mode != "gif-only" {
+            for page in pages {
+                let image = snapshot(page.1, width: page.2, height: page.3)
+                try writePNG(image, to: output.appendingPathComponent(page.0))
+                print("promo \(page.0)")
             }
         }
+
         let gifURL = URL(fileURLWithPath: args[3])
         try FileManager.default.createDirectory(at: gifURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try writeGIF(frames, to: gifURL, delay: 0.16)
+        var gifFrames: [CGImage] = []
+        for scene in 0..<6 {
+            for step in [0, 3, 7, 11, 14] {
+                let progress = Double(step) / 14.0
+                gifFrames.append(snapshot(DemoFrame(shots: shots, scene: scene, progress: progress), width: 360, height: 203))
+            }
+        }
+        try writeGIF(gifFrames, to: gifURL, delay: 0.22)
         print("gif \(gifURL.path)")
     }
 }
