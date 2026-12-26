@@ -43,6 +43,12 @@
       button.setAttribute('aria-expanded', shouldOpen ? 'true' : 'false');
     });
   });
+  var initialLaunchButton = document.querySelector('.mac-launch-help[aria-controls="mac-gatekeeper-help"]');
+  if (initialLaunchButton && (location.hash === '#mac-gatekeeper-help' || /(?:[?&])gatekeeper=1(?:&|$)/.test(location.search))) {
+    var initialPanel = document.getElementById('mac-gatekeeper-help');
+    if (initialPanel) initialPanel.hidden = false;
+    initialLaunchButton.setAttribute('aria-expanded', 'true');
+  }
   document.addEventListener('click', function (event) {
     if (!event.target.closest('.mac-cta-stack')) closeLaunchHelp();
   });
