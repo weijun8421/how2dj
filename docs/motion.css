@@ -1,0 +1,114 @@
+/* Site-wide floating motion: subtle, staggered and compositor-friendly. */
+@keyframes siteFloat {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -7px; }
+}
+
+@keyframes siteFloatSoft {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -4px; }
+}
+
+@keyframes appFloat {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -6px; }
+}
+
+.app-frame {
+  animation: appFloat 7.2s ease-in-out infinite;
+  will-change: translate;
+}
+
+.strip > div,
+.card,
+.cloud-card,
+.step,
+.theme-shots figure,
+.download-info,
+.mac-benefit-row > div,
+.mac-promo-strip figure {
+  animation: siteFloat 6.8s ease-in-out infinite;
+  will-change: translate;
+}
+
+.mac-scene-tabs button.active {
+  animation: siteFloatSoft 4.8s ease-in-out infinite;
+  will-change: translate;
+}
+
+/* Larger panels move a little more slowly. */
+.feature.big,
+.cloud-card.wide {
+  animation-duration: 8.8s;
+}
+
+/* Stagger each grid so cards do not rise and fall in lockstep. */
+.strip > div:nth-child(2),
+.card:nth-child(2n),
+.cloud-card:nth-child(2n),
+.step:nth-child(2n),
+.mac-benefit-row > div:nth-child(2n),
+.mac-promo-strip figure:nth-child(2n) {
+  animation-duration: 7.5s;
+  animation-delay: -1.7s;
+}
+
+.strip > div:nth-child(3),
+.card:nth-child(3n),
+.cloud-card:nth-child(3n),
+.step:nth-child(3n),
+.mac-benefit-row > div:nth-child(3n),
+.mac-promo-strip figure:nth-child(3n) {
+  animation-duration: 6.4s;
+  animation-delay: -3.1s;
+}
+
+.strip > div:nth-child(4),
+.card:nth-child(4n),
+.cloud-card:nth-child(4n),
+.step:nth-child(4n),
+.mac-benefit-row > div:nth-child(4n),
+.mac-promo-strip figure:nth-child(4n) {
+  animation-duration: 7.9s;
+  animation-delay: -4.3s;
+}
+
+.theme-shots .light { animation-delay: -1.2s; }
+.theme-shots .dark { animation-delay: -3.4s; animation-duration: 7.8s; }
+.download-info { animation-duration: 7.6s; animation-delay: -2.2s; }
+
+/* Let hover lift and focus remain independent from the floating translate. */
+.card:hover,
+.cloud-card:hover,
+.step:hover,
+.mac-promo-strip figure:hover,
+.app-frame:hover {
+  animation-play-state: paused;
+}
+
+@media (max-width: 780px) {
+  .card,
+  .cloud-card,
+  .step,
+  .theme-shots figure,
+  .download-info,
+  .mac-benefit-row > div,
+  .mac-promo-strip figure {
+    animation-duration: 7.4s;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-frame,
+  .strip > div,
+  .card,
+  .cloud-card,
+  .step,
+  .theme-shots figure,
+  .download-info,
+  .mac-benefit-row > div,
+  .mac-promo-strip figure,
+  .mac-scene-tabs button.active {
+    animation: none !important;
+  }
+}
